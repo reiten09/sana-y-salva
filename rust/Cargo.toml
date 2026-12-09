@@ -1,0 +1,18 @@
+[package]
+name = "nucleo_seguro"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+anyhow = "1.0.105"
+chacha20poly1305 = "0.11.0"
+flutter_rust_bridge = "=2.13.0"
+getrandom = "0.4"
+hex = "0.4.3"
+sha2 = "0.11.3"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
