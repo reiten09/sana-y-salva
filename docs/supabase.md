@@ -45,3 +45,19 @@ En **Authentication** → **Sign In / Providers**:
 
 - No pongas la llave `service_role` (o `sb_secret_…`) en la app ni la compartas.
 - No apagues RLS en ninguna tabla.
+
+## Estado (9 de diciembre de 2026)
+
+Instalado y probado en el proyecto `woldfwvcgithvzlfsvac` con una cuenta de
+prueba (ya borrada):
+
+| Prueba | Resultado |
+|---|---|
+| Crear cuenta | 201 |
+| Crear el mismo usuario otra vez | 409 "Ese usuario ya existe" |
+| Entrar con la clave de acceso / con una equivocada | 200 / 400 |
+| Leer su propia fila (RLS) | 200, datos correctos |
+| Cambiar el hash del verificador desde la app | 403 (prohibido) |
+| Recuperar con palabras equivocadas | 401 |
+| Recuperar con las palabras correctas + contraseña nueva | 200; la vieja deja de servir y la nueva entra |
+| 6.º intento fallido seguido | 429 (bloqueado) |
