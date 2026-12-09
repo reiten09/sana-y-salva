@@ -4,17 +4,17 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../../servicios/servicios.dart';
+import '../../servicios/servidor_cuentas.dart';
 import '../../src/rust/api/cuentas.dart';
 
 /// Cuenta de la usuaria: solo usuario y contraseña, sin correo.
 ///
 /// Toda la criptografía (Argon2id, palabras de recuperación, cifrado de la
 /// clave de cuenta) ocurre en el núcleo Rust (`rust/src/api/cuentas.rs`).
-/// Aquí solo se guarda el [RegistroCuenta], que va cifrado en el teléfono.
 ///
-/// El registro tiene la misma forma que la tabla `cuentas` de Supabase
-/// (`supabase/migrations/`), así que conectar el servidor solo cambia dónde
-/// se guarda, no la criptografía.
+/// El [RegistroCuenta] se guarda cifrado en el teléfono y, si hay un proyecto
+/// Supabase configurado ([Servicios.cuentas]), también en la tabla `cuentas`.
+/// Con servidor se puede entrar o recuperar la cuenta en un teléfono nuevo.
 class RepositorioCuenta extends ChangeNotifier {
   RepositorioCuenta._();
   static final instancia = RepositorioCuenta._();
@@ -31,9 +31,12 @@ class RepositorioCuenta extends ChangeNotifier {
   int _fallos = 0;
   DateTime? _bloqueadaHasta;
 
+  ServidorCuentas? get _servidor => Servicios.cuentas;
+
   bool get cargada => _cargada;
   bool get tieneCuenta => _registro != null;
   bool get sesionIniciada => _claveCuenta != null;
+  bool get conServidor => _servidor != null;
   String get usuario => _registro?.usuario ?? '';
 
   /// Clave de cuenta de la sesión actual (para cifrar respaldos).
@@ -42,18 +45,24 @@ class RepositorioCuenta extends ChangeNotifier {
   Future<void> cargar() async {
     if (_cargada) return;
     final json = await Servicios.almacen.leer(_clave);
-    if (json != null) _registro = _desdeJson(jsonDecode(json));
+    final fila = json == null ? null : jsonDecode(json);
+    if (fila is Map<String, dynamic>) _registro = desdeFila(fila);
     _cargada = true;
     notifyListeners();
   }
 
   /// Crea la cuenta y devuelve las 6 palabras para mostrarlas una sola vez.
-  /// Lanza una excepción con un mensaje legible si los datos no son válidos.
+  /// Lanza una excepción con un mensaje legible si algo falla.
   Future<List<String>> crear({
     required String usuario,
     required String contrasena,
   }) async {
     final nueva = await crearCuenta(usuario: usuario, contrasena: contrasena);
+    final servidor = _servidor;
+    if (servidor != null) {
+      await servidor.crear(aFila(nueva.registro), nueva.claveAcceso);
+      await servidor.iniciarSesion(nueva.registro.usuario, nueva.claveAcceso);
+    }
     await _guardar(nueva.registro);
     _claveCuenta = nueva.claveCuenta;
     // No se notifica todavía: la pantalla debe mostrar las palabras primero.
@@ -63,36 +72,81 @@ class RepositorioCuenta extends ChangeNotifier {
   /// Avisa que la usuaria ya anotó las palabras y puede entrar a la app.
   void palabrasAnotadas() => notifyListeners();
 
-  Future<void> iniciarSesion(String contrasena) async {
-    final registro = _registro;
-    if (registro == null) throw StateError('No hay cuenta en este teléfono.');
+  /// Inicia sesión. Si la cuenta ya está en este teléfono, [usuario] se
+  /// ignora y no hace falta conexión. Si no, se descarga del servidor.
+  Future<void> iniciarSesion(String contrasena, {String? usuario}) async {
     _verificarBloqueo();
+    final local = _registro;
+    final nombre = local?.usuario ?? normalizarUsuario(usuario: usuario ?? '');
+    final d = await derivarDesdeContrasena(
+      usuario: nombre,
+      contrasena: contrasena,
+    );
+
+    var registro = local;
+    final servidor = _servidor;
+    if (registro == null) {
+      if (servidor == null) throw StateError('No hay cuenta en este teléfono.');
+      try {
+        registro = desdeFila(
+          await servidor.iniciarSesion(nombre, d.claveAcceso),
+        );
+      } on ErrorServidor catch (e) {
+        if (e.codigo == 401) _registrarFallo();
+        rethrow;
+      }
+    }
+
+    final Uint8List clave;
     try {
-      final d = await derivarDesdeContrasena(
-        usuario: registro.usuario,
-        contrasena: contrasena,
-      );
-      _claveCuenta = abrirClaveCuenta(
+      clave = abrirClaveCuenta(
         claveEnvoltura: d.claveEnvoltura,
-        usuario: registro.usuario,
+        usuario: nombre,
         claveEnvuelta: registro.claveEnvueltaContrasena,
       );
-      _fallos = 0;
-      notifyListeners();
     } catch (_) {
       _registrarFallo();
       throw Exception('Contraseña incorrecta.');
     }
+    if (local == null) await _guardar(registro);
+    _claveCuenta = clave;
+    _fallos = 0;
+    notifyListeners();
+
+    // Con la cuenta local, la sesión del servidor es opcional: si no hay
+    // conexión, la app igual funciona.
+    if (local != null && servidor != null) {
+      servidor.iniciarSesion(nombre, d.claveAcceso).ignore();
+    }
   }
 
   /// Recupera la cuenta con las 6 palabras y pone una contraseña nueva.
+  /// [usuario] solo se usa si la cuenta no está en este teléfono.
   Future<void> recuperar({
     required List<String> palabras,
     required String nuevaContrasena,
+    String? usuario,
   }) async {
-    final registro = _registro;
-    if (registro == null) throw StateError('No hay cuenta en este teléfono.');
     _verificarBloqueo();
+    final servidor = _servidor;
+    final local = _registro;
+    final nombre = local?.usuario ?? normalizarUsuario(usuario: usuario ?? '');
+    if (servidor == null) {
+      if (local == null) throw StateError('No hay cuenta en este teléfono.');
+      await _recuperarLocal(local, palabras, nuevaContrasena);
+    } else {
+      await _recuperarEnServidor(servidor, nombre, palabras, nuevaContrasena);
+    }
+    _fallos = 0;
+    // Abre la sesión con la contraseña nueva.
+    await iniciarSesion(nuevaContrasena, usuario: nombre);
+  }
+
+  Future<void> _recuperarLocal(
+    RegistroCuenta registro,
+    List<String> palabras,
+    String nuevaContrasena,
+  ) async {
     final (RegistroCuenta, String) resultado;
     try {
       resultado = await recuperarCuenta(
@@ -107,9 +161,47 @@ class RepositorioCuenta extends ChangeNotifier {
       rethrow;
     }
     await _guardar(resultado.$1);
-    _fallos = 0;
-    // Abre la sesión con la contraseña nueva.
-    await iniciarSesion(nuevaContrasena);
+  }
+
+  Future<void> _recuperarEnServidor(
+    ServidorCuentas servidor,
+    String usuario,
+    List<String> palabras,
+    String nuevaContrasena,
+  ) async {
+    // Valida la contraseña nueva antes de gastar un intento en el servidor.
+    if (nuevaContrasena.length < 8) {
+      throw Exception('La contraseña debe tener al menos 8 caracteres.');
+    }
+    final p = await derivarDesdePalabras(usuario: usuario, palabras: palabras);
+    // El servidor cuenta los intentos y bloquea tras 5 fallos.
+    final envueltaPalabras = await servidor.verificarPalabras(
+      usuario,
+      p.claveAcceso,
+    );
+    final clave = abrirClaveCuenta(
+      claveEnvoltura: p.claveEnvoltura,
+      usuario: usuario,
+      claveEnvuelta: base64Decode(envueltaPalabras),
+    );
+    final nueva = await derivarDesdeContrasena(
+      usuario: usuario,
+      contrasena: nuevaContrasena,
+    );
+    final envueltaContrasena = envolverClaveCuenta(
+      claveEnvoltura: nueva.claveEnvoltura,
+      usuario: usuario,
+      claveCuenta: clave,
+    );
+    await servidor.cambiarPorPalabras(
+      usuario: usuario,
+      verificador: p.claveAcceso,
+      nuevaClaveAcceso: nueva.claveAcceso,
+      nuevaClaveEnvueltaContrasena: base64Encode(envueltaContrasena),
+    );
+    // El registro local quedó viejo: se descarga de nuevo al iniciar sesión.
+    _registro = null;
+    await Servicios.almacen.escribir(_clave, 'null');
   }
 
   void cerrarSesion() {
@@ -135,38 +227,39 @@ class RepositorioCuenta extends ChangeNotifier {
 
   Future<void> _guardar(RegistroCuenta registro) async {
     _registro = registro;
-    await Servicios.almacen.escribir(_clave, jsonEncode(_aJson(registro)));
+    await Servicios.almacen.escribir(_clave, jsonEncode(aFila(registro)));
   }
 
-  static Map<String, Object> _aJson(RegistroCuenta r) => {
+  /// Mismo formato que la tabla `cuentas` de Supabase.
+  static Map<String, Object> aFila(RegistroCuenta r) => {
     'version': r.version,
     'usuario': r.usuario,
-    'claveEnvueltaContrasena': base64Encode(r.claveEnvueltaContrasena),
-    'claveEnvueltaPalabras': base64Encode(r.claveEnvueltaPalabras),
-    'hashVerificadorPalabras': base64Encode(r.hashVerificadorPalabras),
+    'clave_envuelta_contrasena': base64Encode(r.claveEnvueltaContrasena),
+    'clave_envuelta_palabras': base64Encode(r.claveEnvueltaPalabras),
+    'hash_verificador_palabras': base64Encode(r.hashVerificadorPalabras),
   };
 
-  static RegistroCuenta _desdeJson(dynamic m) => RegistroCuenta(
+  static RegistroCuenta desdeFila(Map<String, dynamic> m) => RegistroCuenta(
     version: m['version'] as int,
     usuario: m['usuario'] as String,
     claveEnvueltaContrasena: base64Decode(
-      m['claveEnvueltaContrasena'] as String,
+      m['clave_envuelta_contrasena'] as String,
     ),
-    claveEnvueltaPalabras: base64Decode(m['claveEnvueltaPalabras'] as String),
+    claveEnvueltaPalabras: base64Decode(m['clave_envuelta_palabras'] as String),
     hashVerificadorPalabras: base64Decode(
-      m['hashVerificadorPalabras'] as String,
+      m['hash_verificador_palabras'] as String,
     ),
   );
 }
 
-/// Texto legible de un error del núcleo Rust o de Dart.
+/// Texto legible de un error del núcleo Rust, del servidor o de Dart.
 String mensajeError(Object e) {
   var t = e.toString();
-  for (final prefijo in ['AnyhowException(', 'Exception: ']) {
-    if (t.startsWith(prefijo)) t = t.substring(prefijo.length);
+  if (t.startsWith('AnyhowException(') && t.endsWith(')')) {
+    t = t.substring('AnyhowException('.length, t.length - 1);
   }
-  if (t.endsWith(')') && e.toString().startsWith('AnyhowException(')) {
-    t = t.substring(0, t.length - 1);
+  for (final prefijo in ['Exception: ', 'Bad state: ']) {
+    if (t.startsWith(prefijo)) t = t.substring(prefijo.length);
   }
   return t.split('\n').first;
 }

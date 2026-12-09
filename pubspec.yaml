@@ -45,6 +45,7 @@ dependencies:
   shared_preferences: ^2.5.6
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
+  supabase_flutter: ^2.18.4
 
 dev_dependencies:
   flutter_test:

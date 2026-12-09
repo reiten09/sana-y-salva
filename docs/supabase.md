@@ -1,0 +1,47 @@
+# Instalar Supabase (paso a paso)
+
+Proyecto: `https://woldfwvcgithvzlfsvac.supabase.co`. La URL y la llave
+publicable ya están en `lib/servicios/config_supabase.dart`.
+
+Todo se hace desde el panel de [supabase.com](https://supabase.com/dashboard), sin instalar nada.
+
+## 1. Crear las tablas
+
+1. En el menú izquierdo abre **SQL Editor** y toca **New query**.
+2. Pega todo el contenido de `supabase/migrations/20261209000000_cuentas.sql`.
+3. Toca **Run**. Debe decir *Success. No rows returned*.
+4. En **Table Editor** deben aparecer `cuentas` e `intentos_recuperacion`,
+   ambas con el candado de RLS activado.
+
+## 2. Crear las dos funciones
+
+Repite esto dos veces, una por función:
+
+| Nombre (exacto) | Código |
+|---|---|
+| `crear-cuenta` | `supabase/functions/crear-cuenta/index.ts` |
+| `recuperar-cuenta` | `supabase/functions/recuperar-cuenta/index.ts` |
+
+1. Abre **Edge Functions** → **Deploy a new function** → **Via Editor**.
+2. Escribe el nombre de la tabla de arriba.
+3. Borra el código de ejemplo y pega el código de la función.
+4. Toca **Deploy function**.
+5. Entra a la función → **Details** (o *Settings*) y **apaga
+   "Verify JWT with legacy secret" / "Enforce JWT verification"**. Estas
+   funciones se usan antes de iniciar sesión.
+
+Las funciones leen solas `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`: no hay
+que configurar secretos.
+
+## 3. Ajustar la autenticación
+
+En **Authentication** → **Sign In / Providers**:
+
+- **Allow new users to sign up**: apagado. Las cuentas solo se crean desde
+  `crear-cuenta`, que valida los datos.
+- **Email** → **Confirm email**: apagado.
+
+## Qué NO hacer
+
+- No pongas la llave `service_role` (o `sb_secret_…`) en la app ni la compartas.
+- No apagues RLS en ninguna tabla.

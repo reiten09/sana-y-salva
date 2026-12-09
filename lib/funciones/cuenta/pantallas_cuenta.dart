@@ -199,6 +199,17 @@ class _PantallaCrearCuentaState extends State<PantallaCrearCuenta> {
                 )
               : const Text('Crear cuenta'),
         ),
+        if (RepositorioCuenta.instancia.conServidor) ...[
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const PantallaIniciarSesion(),
+              ),
+            ),
+            child: const Text('Ya tengo una cuenta'),
+          ),
+        ],
       ],
     );
   }
@@ -294,6 +305,7 @@ class PantallaIniciarSesion extends StatefulWidget {
 }
 
 class _PantallaIniciarSesionState extends State<PantallaIniciarSesion> {
+  final _usuario = TextEditingController();
   final _contrasena = TextEditingController();
   bool _trabajando = false;
   String? _error;
@@ -304,7 +316,11 @@ class _PantallaIniciarSesionState extends State<PantallaIniciarSesion> {
       _error = null;
     });
     try {
-      await RepositorioCuenta.instancia.iniciarSesion(_contrasena.text);
+      final cuenta = RepositorioCuenta.instancia;
+      final eraNueva = !cuenta.tieneCuenta;
+      await cuenta.iniciarSesion(_contrasena.text, usuario: _usuario.text);
+      // Si se abrió encima de "Crear cuenta", se cierra para ver la app.
+      if (eraNueva && mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) setState(() => _error = mensajeError(e));
     } finally {
@@ -318,10 +334,18 @@ class _PantallaIniciarSesionState extends State<PantallaIniciarSesion> {
     return _Formulario(
       titulo: 'Iniciar sesión',
       hijos: [
-        Text(
-          'Hola, ${cuenta.usuario}',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
+        if (cuenta.tieneCuenta)
+          Text(
+            'Hola, ${cuenta.usuario}',
+            style: Theme.of(context).textTheme.titleLarge,
+          )
+        else
+          TextField(
+            controller: _usuario,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: const InputDecoration(labelText: 'Usuario'),
+          ),
         const SizedBox(height: 16),
         _CampoContrasena(
           controlador: _contrasena,
@@ -367,6 +391,7 @@ class PantallaRecuperar extends StatefulWidget {
 }
 
 class _PantallaRecuperarState extends State<PantallaRecuperar> {
+  final _usuario = TextEditingController();
   final _palabras = List.generate(6, (_) => TextEditingController());
   final _contrasena = TextEditingController();
   final _repetir = TextEditingController();
@@ -386,8 +411,10 @@ class _PantallaRecuperarState extends State<PantallaRecuperar> {
       await RepositorioCuenta.instancia.recuperar(
         palabras: [for (final c in _palabras) c.text],
         nuevaContrasena: _contrasena.text,
+        usuario: _usuario.text,
       );
-      if (mounted) Navigator.of(context).pop();
+      // Vuelve hasta la raíz: la puerta ya muestra la app.
+      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } catch (e) {
       if (mounted) setState(() => _error = mensajeError(e));
     } finally {
@@ -427,6 +454,15 @@ class _PantallaRecuperarState extends State<PantallaRecuperar> {
     return _Formulario(
       titulo: 'Recuperar cuenta',
       hijos: [
+        if (!RepositorioCuenta.instancia.tieneCuenta) ...[
+          TextField(
+            controller: _usuario,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: const InputDecoration(labelText: 'Usuario'),
+          ),
+          const SizedBox(height: 16),
+        ],
         const Text('Escribe tus 6 palabras en orden. Las tildes no importan.'),
         const SizedBox(height: 8),
         for (var i = 0; i < 6; i++) _campoPalabra(i),
