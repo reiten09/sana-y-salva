@@ -24,6 +24,11 @@ android {
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
+    // AGP 9 desactiva resValue por defecto; los sabores lo usan para el nombre.
+    buildFeatures {
+        resValues = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

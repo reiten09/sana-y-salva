@@ -19,14 +19,16 @@ if (-not (Test-Path 'android\key.properties')) {
     throw 'Falta android\key.properties. Corre primero tool\play\crear_llave.ps1.'
 }
 
-$pubspec = Get-Content pubspec.yaml -Raw
+$pubspec = Get-Content pubspec.yaml -Raw -Encoding UTF8
 if ($pubspec -notmatch '(?m)^version:\s*(\d+\.\d+\.\d+)\+(\d+)\s*$') {
     throw 'No se encontró "version: X.Y.Z+N" en pubspec.yaml.'
 }
 $nombre = if ($Version) { $Version } else { $Matches[1] }
 $codigo = [int]$Matches[2] + 1
 $pubspec = $pubspec -replace '(?m)^version:.*$', "version: $nombre+$codigo"
-Set-Content -NoNewline -Encoding UTF8 pubspec.yaml $pubspec
+# UTF-8 sin BOM (Set-Content -Encoding UTF8 de PowerShell 5.1 agrega BOM).
+[System.IO.File]::WriteAllText((Join-Path $repo 'pubspec.yaml'), $pubspec,
+    (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "Versión $nombre (código $codigo)" -ForegroundColor Cyan
 
 flutter build appbundle --release --flavor play `

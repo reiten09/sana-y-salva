@@ -73,7 +73,11 @@ en casa y un gestor de contraseñas o una nube con verificación en dos pasos).
 No la subas a GitHub ni la mandes por chat.
 "@ | Set-Content -Encoding UTF8 (Join-Path $carpeta 'LEEME-contraseña.txt')
 
-& $keytool -list -v -keystore $llave -storepass $clave | Select-String 'SHA1:|SHA256:'
+# Con Java en espanol, "keytool -list -v" se cae (MissingFormatArgumentException):
+# se fuerza el ingles solo para listar las huellas.
+$env:JAVA_TOOL_OPTIONS = '-Duser.language=en -Duser.country=US'
+& $keytool -list -v -keystore $llave -storepass $clave 2>$null | Select-String 'SHA1:|SHA256:'
+Remove-Item Env:JAVA_TOOL_OPTIONS
 Write-Host ''
 Write-Host "Llave creada en $carpeta" -ForegroundColor Green
 Write-Host "android\key.properties escrito (git lo ignora)." -ForegroundColor Green
