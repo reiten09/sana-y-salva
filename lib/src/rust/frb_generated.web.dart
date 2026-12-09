@@ -8,6 +8,7 @@
 
 import 'api/cifrado.dart';
 import 'api/contactos.dart';
+import 'api/cuentas.dart';
 import 'api/evidencia.dart';
 import 'api/inicio.dart';
 import 'api/ruta.dart';
@@ -48,10 +49,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PuntoGeo dco_decode_box_autoadd_punto_geo(dynamic raw);
 
   @protected
+  RegistroCuenta dco_decode_box_autoadd_registro_cuenta(dynamic raw);
+
+  @protected
   ReglasActualizacion dco_decode_box_autoadd_reglas_actualizacion(dynamic raw);
 
   @protected
   ContactoConfianza dco_decode_contacto_confianza(dynamic raw);
+
+  @protected
+  CuentaNueva dco_decode_cuenta_nueva(dynamic raw);
+
+  @protected
+  Derivada dco_decode_derivada(dynamic raw);
 
   @protected
   double dco_decode_f_64(dynamic raw);
@@ -84,6 +94,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PuntoGeo dco_decode_punto_geo(dynamic raw);
 
   @protected
+  (RegistroCuenta, String) dco_decode_record_registro_cuenta_string(
+    dynamic raw,
+  );
+
+  @protected
+  RegistroCuenta dco_decode_registro_cuenta(dynamic raw);
+
+  @protected
   RegistroEvidencia dco_decode_registro_evidencia(dynamic raw);
 
   @protected
@@ -91,6 +109,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TipoEvidencia dco_decode_tipo_evidencia(dynamic raw);
+
+  @protected
+  int dco_decode_u_32(dynamic raw);
 
   @protected
   BigInt dco_decode_u_64(dynamic raw);
@@ -122,12 +143,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PuntoGeo sse_decode_box_autoadd_punto_geo(SseDeserializer deserializer);
 
   @protected
+  RegistroCuenta sse_decode_box_autoadd_registro_cuenta(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ReglasActualizacion sse_decode_box_autoadd_reglas_actualizacion(
     SseDeserializer deserializer,
   );
 
   @protected
   ContactoConfianza sse_decode_contacto_confianza(SseDeserializer deserializer);
+
+  @protected
+  CuentaNueva sse_decode_cuenta_nueva(SseDeserializer deserializer);
+
+  @protected
+  Derivada sse_decode_derivada(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
@@ -162,6 +194,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PuntoGeo sse_decode_punto_geo(SseDeserializer deserializer);
 
   @protected
+  (RegistroCuenta, String) sse_decode_record_registro_cuenta_string(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RegistroCuenta sse_decode_registro_cuenta(SseDeserializer deserializer);
+
+  @protected
   RegistroEvidencia sse_decode_registro_evidencia(SseDeserializer deserializer);
 
   @protected
@@ -171,6 +211,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TipoEvidencia sse_decode_tipo_evidencia(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer);
 
   @protected
   BigInt sse_decode_u_64(SseDeserializer deserializer);
@@ -209,6 +252,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_registro_cuenta(
+    RegistroCuenta self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_reglas_actualizacion(
     ReglasActualizacion self,
     SseSerializer serializer,
@@ -219,6 +268,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ContactoConfianza self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_cuenta_nueva(CuentaNueva self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_derivada(Derivada self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
@@ -260,6 +315,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_punto_geo(PuntoGeo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_record_registro_cuenta_string(
+    (RegistroCuenta, String) self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_registro_cuenta(
+    RegistroCuenta self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_registro_evidencia(
     RegistroEvidencia self,
     SseSerializer serializer,
@@ -273,6 +340,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_tipo_evidencia(TipoEvidencia self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_64(BigInt self, SseSerializer serializer);

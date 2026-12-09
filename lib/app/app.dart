@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../funciones/contactos/pantalla_contactos.dart';
+import '../funciones/cuenta/pantallas_cuenta.dart';
 import '../funciones/evidencia/pantalla_evidencia.dart';
 import '../funciones/panico/pantalla_panico.dart';
 import '../funciones/ruta/pantalla_ruta.dart';
@@ -19,7 +20,7 @@ class AppSegura extends StatelessWidget {
         theme: crearTema(Brightness.light),
         darkTheme: crearTema(Brightness.dark),
         themeMode: tema.modo,
-        home: const Inicio(),
+        home: const PuertaCuenta(child: Inicio()),
       ),
     );
   }

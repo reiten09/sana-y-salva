@@ -1,0 +1,16 @@
+# Configuración mínima del proyecto Supabase (la CLI completa el resto).
+project_id = "app-segura"
+
+[auth]
+# Sin correo: las cuentas se crean desde la función crear-cuenta.
+enable_signup = false
+
+[auth.email]
+enable_confirmations = false
+
+# Estas funciones se llaman antes de iniciar sesión.
+[functions.crear-cuenta]
+verify_jwt = false
+
+[functions.recuperar-cuenta]
+verify_jwt = false

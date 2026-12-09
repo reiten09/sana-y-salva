@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 974936608;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 746439898;
 
 // Section: executor
 
@@ -47,6 +47,44 @@ flutter_rust_bridge::frb_generated_default_handler!();
 
 // Section: wire_funcs
 
+fn wire__crate__api__cuentas__abrir_clave_cuenta_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "abrir_clave_cuenta",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_clave_envoltura = <Vec<u8>>::sse_decode(&mut deserializer);
+            let api_usuario = <String>::sse_decode(&mut deserializer);
+            let api_clave_envuelta = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::cuentas::abrir_clave_cuenta(
+                        api_clave_envoltura,
+                        api_usuario,
+                        api_clave_envuelta,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
 fn wire__crate__api__cifrado__cifrar_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -121,6 +159,43 @@ fn wire__crate__api__sos__crear_alerta_sos_impl(
         },
     )
 }
+fn wire__crate__api__cuentas__crear_cuenta_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "crear_cuenta",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_usuario = <String>::sse_decode(&mut deserializer);
+            let api_contrasena = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::cuentas::crear_cuenta(api_usuario, api_contrasena)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__ruta__debe_enviar_actualizacion_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -154,6 +229,82 @@ fn wire__crate__api__ruta__debe_enviar_actualizacion_impl(
                 ))?;
                 std::result::Result::Ok(output_ok)
             })())
+        },
+    )
+}
+fn wire__crate__api__cuentas__derivar_desde_contrasena_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "derivar_desde_contrasena",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_usuario = <String>::sse_decode(&mut deserializer);
+            let api_contrasena = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::cuentas::derivar_desde_contrasena(
+                            api_usuario,
+                            api_contrasena,
+                        )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__cuentas__derivar_desde_palabras_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "derivar_desde_palabras",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_usuario = <String>::sse_decode(&mut deserializer);
+            let api_palabras = <Vec<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::cuentas::derivar_desde_palabras(api_usuario, api_palabras)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
         },
     )
 }
@@ -284,6 +435,74 @@ fn wire__crate__api__ubicacion__enlace_mapa_impl(
         },
     )
 }
+fn wire__crate__api__cuentas__envolver_clave_cuenta_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "envolver_clave_cuenta",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_clave_envoltura = <Vec<u8>>::sse_decode(&mut deserializer);
+            let api_usuario = <String>::sse_decode(&mut deserializer);
+            let api_clave_cuenta = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::cuentas::envolver_clave_cuenta(
+                        api_clave_envoltura,
+                        api_usuario,
+                        api_clave_cuenta,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
+fn wire__crate__api__cuentas__es_palabra_valida_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "es_palabra_valida",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_palabra = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::cuentas::es_palabra_valida(api_palabra))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__ubicacion__fuera_de_ruta_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -351,6 +570,38 @@ fn wire__crate__api__cifrado__generar_clave_impl(
                     })(),
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__cuentas__hash_verificador_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "hash_verificador",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_clave_acceso = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::cuentas::hash_verificador(api_clave_acceso)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
         },
     )
 }
@@ -520,6 +771,79 @@ fn wire__crate__api__contactos__normalizar_telefono_impl(
         },
     )
 }
+fn wire__crate__api__cuentas__normalizar_usuario_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "normalizar_usuario",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_usuario = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::cuentas::normalizar_usuario(api_usuario)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
+fn wire__crate__api__cuentas__recuperar_cuenta_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "recuperar_cuenta",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_registro = <crate::api::cuentas::RegistroCuenta>::sse_decode(&mut deserializer);
+            let api_palabras = <Vec<String>>::sse_decode(&mut deserializer);
+            let api_nueva_contrasena = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::cuentas::recuperar_cuenta(
+                            api_registro,
+                            api_palabras,
+                            api_nueva_contrasena,
+                        )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__evidencia__registrar_evidencia_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -583,6 +907,36 @@ fn wire__crate__api__ruta__reglas_por_defecto_impl(
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
                 let output_ok = Ok::<_, ()>(crate::api::ruta::reglas_por_defecto())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__cuentas__sugerir_palabras_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "sugerir_palabras",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_prefijo = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::cuentas::sugerir_palabras(api_prefijo))?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -743,6 +1097,34 @@ impl SseDecode for crate::api::contactos::ContactoConfianza {
     }
 }
 
+impl SseDecode for crate::api::cuentas::CuentaNueva {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_registro = <crate::api::cuentas::RegistroCuenta>::sse_decode(deserializer);
+        let mut var_palabras = <Vec<String>>::sse_decode(deserializer);
+        let mut var_claveAcceso = <String>::sse_decode(deserializer);
+        let mut var_claveCuenta = <Vec<u8>>::sse_decode(deserializer);
+        return crate::api::cuentas::CuentaNueva {
+            registro: var_registro,
+            palabras: var_palabras,
+            clave_acceso: var_claveAcceso,
+            clave_cuenta: var_claveCuenta,
+        };
+    }
+}
+
+impl SseDecode for crate::api::cuentas::Derivada {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_claveAcceso = <String>::sse_decode(deserializer);
+        let mut var_claveEnvoltura = <Vec<u8>>::sse_decode(deserializer);
+        return crate::api::cuentas::Derivada {
+            clave_acceso: var_claveAcceso,
+            clave_envoltura: var_claveEnvoltura,
+        };
+    }
+}
+
 impl SseDecode for f64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -839,6 +1221,33 @@ impl SseDecode for crate::api::ubicacion::PuntoGeo {
     }
 }
 
+impl SseDecode for (crate::api::cuentas::RegistroCuenta, String) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_field0 = <crate::api::cuentas::RegistroCuenta>::sse_decode(deserializer);
+        let mut var_field1 = <String>::sse_decode(deserializer);
+        return (var_field0, var_field1);
+    }
+}
+
+impl SseDecode for crate::api::cuentas::RegistroCuenta {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_version = <u32>::sse_decode(deserializer);
+        let mut var_usuario = <String>::sse_decode(deserializer);
+        let mut var_claveEnvueltaContrasena = <Vec<u8>>::sse_decode(deserializer);
+        let mut var_claveEnvueltaPalabras = <Vec<u8>>::sse_decode(deserializer);
+        let mut var_hashVerificadorPalabras = <Vec<u8>>::sse_decode(deserializer);
+        return crate::api::cuentas::RegistroCuenta {
+            version: var_version,
+            usuario: var_usuario,
+            clave_envuelta_contrasena: var_claveEnvueltaContrasena,
+            clave_envuelta_palabras: var_claveEnvueltaPalabras,
+            hash_verificador_palabras: var_hashVerificadorPalabras,
+        };
+    }
+}
+
 impl SseDecode for crate::api::evidencia::RegistroEvidencia {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -882,6 +1291,13 @@ impl SseDecode for crate::api::evidencia::TipoEvidencia {
     }
 }
 
+impl SseDecode for u32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_u32::<NativeEndian>().unwrap()
+    }
+}
+
 impl SseDecode for u64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -910,14 +1326,28 @@ fn pde_ffi_dispatcher_primary_impl(
 ) {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        1 => wire__crate__api__cifrado__cifrar_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__cifrado__descifrar_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__cifrado__generar_clave_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__inicio__init_app_impl(port, ptr, rust_vec_len, data_len),
-        15 => {
+        2 => wire__crate__api__cifrado__cifrar_impl(port, ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__cuentas__crear_cuenta_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__cuentas__derivar_desde_contrasena_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        7 => wire__crate__api__cuentas__derivar_desde_palabras_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        8 => wire__crate__api__cifrado__descifrar_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__cifrado__generar_clave_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__inicio__init_app_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__cuentas__recuperar_cuenta_impl(port, ptr, rust_vec_len, data_len),
+        24 => {
             wire__crate__api__evidencia__registrar_evidencia_impl(port, ptr, rust_vec_len, data_len)
         }
-        18 => {
+        28 => {
             wire__crate__api__evidencia__verificar_evidencia_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -932,19 +1362,25 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        2 => wire__crate__api__sos__crear_alerta_sos_impl(ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__ruta__debe_enviar_actualizacion_impl(ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__ubicacion__distancia_metros_impl(ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__ruta__distancia_recorrida_impl(ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__ubicacion__enlace_mapa_impl(ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__ubicacion__fuera_de_ruta_impl(ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__ruta__mensaje_actualizacion_impl(ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__ruta__mensaje_inicio_trayecto_impl(ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__ruta__mensaje_llegada_impl(ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__contactos__normalizar_telefono_impl(ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__ruta__reglas_por_defecto_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__contactos__validar_contacto_impl(ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__inicio__version_nucleo_impl(ptr, rust_vec_len, data_len),
+        1 => wire__crate__api__cuentas__abrir_clave_cuenta_impl(ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__sos__crear_alerta_sos_impl(ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__ruta__debe_enviar_actualizacion_impl(ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__ubicacion__distancia_metros_impl(ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__ruta__distancia_recorrida_impl(ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__ubicacion__enlace_mapa_impl(ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__cuentas__envolver_clave_cuenta_impl(ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__cuentas__es_palabra_valida_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__ubicacion__fuera_de_ruta_impl(ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__cuentas__hash_verificador_impl(ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__ruta__mensaje_actualizacion_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__ruta__mensaje_inicio_trayecto_impl(ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__ruta__mensaje_llegada_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__contactos__normalizar_telefono_impl(ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__cuentas__normalizar_usuario_impl(ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__ruta__reglas_por_defecto_impl(ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__cuentas__sugerir_palabras_impl(ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__contactos__validar_contacto_impl(ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__inicio__version_nucleo_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -992,6 +1428,47 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::contactos::ContactoConfianza>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::cuentas::CuentaNueva {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.registro.into_into_dart().into_dart(),
+            self.palabras.into_into_dart().into_dart(),
+            self.clave_acceso.into_into_dart().into_dart(),
+            self.clave_cuenta.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::cuentas::CuentaNueva
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::cuentas::CuentaNueva>
+    for crate::api::cuentas::CuentaNueva
+{
+    fn into_into_dart(self) -> crate::api::cuentas::CuentaNueva {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::cuentas::Derivada {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.clave_acceso.into_into_dart().into_dart(),
+            self.clave_envoltura.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::cuentas::Derivada {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::cuentas::Derivada>
+    for crate::api::cuentas::Derivada
+{
+    fn into_into_dart(self) -> crate::api::cuentas::Derivada {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::ubicacion::PuntoGeo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -1010,6 +1487,30 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::ubicacion::PuntoGeo>
     for crate::api::ubicacion::PuntoGeo
 {
     fn into_into_dart(self) -> crate::api::ubicacion::PuntoGeo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::cuentas::RegistroCuenta {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.version.into_into_dart().into_dart(),
+            self.usuario.into_into_dart().into_dart(),
+            self.clave_envuelta_contrasena.into_into_dart().into_dart(),
+            self.clave_envuelta_palabras.into_into_dart().into_dart(),
+            self.hash_verificador_palabras.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::cuentas::RegistroCuenta
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::cuentas::RegistroCuenta>
+    for crate::api::cuentas::RegistroCuenta
+{
+    fn into_into_dart(self) -> crate::api::cuentas::RegistroCuenta {
         self
     }
 }
@@ -1121,6 +1622,24 @@ impl SseEncode for crate::api::contactos::ContactoConfianza {
     }
 }
 
+impl SseEncode for crate::api::cuentas::CuentaNueva {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::cuentas::RegistroCuenta>::sse_encode(self.registro, serializer);
+        <Vec<String>>::sse_encode(self.palabras, serializer);
+        <String>::sse_encode(self.clave_acceso, serializer);
+        <Vec<u8>>::sse_encode(self.clave_cuenta, serializer);
+    }
+}
+
+impl SseEncode for crate::api::cuentas::Derivada {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.clave_acceso, serializer);
+        <Vec<u8>>::sse_encode(self.clave_envoltura, serializer);
+    }
+}
+
 impl SseEncode for f64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1201,6 +1720,25 @@ impl SseEncode for crate::api::ubicacion::PuntoGeo {
     }
 }
 
+impl SseEncode for (crate::api::cuentas::RegistroCuenta, String) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::cuentas::RegistroCuenta>::sse_encode(self.0, serializer);
+        <String>::sse_encode(self.1, serializer);
+    }
+}
+
+impl SseEncode for crate::api::cuentas::RegistroCuenta {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.version, serializer);
+        <String>::sse_encode(self.usuario, serializer);
+        <Vec<u8>>::sse_encode(self.clave_envuelta_contrasena, serializer);
+        <Vec<u8>>::sse_encode(self.clave_envuelta_palabras, serializer);
+        <Vec<u8>>::sse_encode(self.hash_verificador_palabras, serializer);
+    }
+}
+
 impl SseEncode for crate::api::evidencia::RegistroEvidencia {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1234,6 +1772,13 @@ impl SseEncode for crate::api::evidencia::TipoEvidencia {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for u32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_u32::<NativeEndian>(self).unwrap();
     }
 }
 
