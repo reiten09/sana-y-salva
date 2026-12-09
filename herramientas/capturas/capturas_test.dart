@@ -197,7 +197,7 @@ void _cargarChatsDemo() {
     requiereRotacion: false,
     actualizada: hace(2),
     integrantes: [i('yo'), i('vale')],
-    lecturas: {'yo': 9, 'vale': 8},
+    lecturas: {'yo': 10, 'vale': 8},
   );
   final grupo = Conversacion(
     id: 'grupo',
@@ -233,6 +233,17 @@ void _cargarChatsDemo() {
     m(6, 'directo', 'yo', hace(19), 'Te comparto mi trayecto cuando salga'),
     m(8, 'directo', 'vale', hace(5), 'Perfecto, nos vemos ahí'),
     m(9, 'directo', 'yo', hace(2), 'Voy saliendo 🚶‍♀️'),
+    Mensaje(
+      id: 10,
+      conversacion: 'directo',
+      de: 'vale',
+      creado: hace(1),
+      texto:
+          '🚨 Valentina activó una alerta de emergencia y necesita ayuda. '
+          'Última ubicación: https://maps.google.com/?q=-33.448900,-70.669300',
+      sos: true,
+      enlace: 'https://maps.google.com/?q=-33.448900,-70.669300',
+    ),
     m(
       -1,
       'directo',
@@ -254,8 +265,8 @@ void _cargarChatsDemo() {
     m(31, 'mama', 'yo', hace(50, ayer), 'Ya llegué, mamá. Buenas noches'),
   ];
   directo
-    ..ultimo = directos[7]
-    ..ultimoId = 9;
+    ..ultimo = directos[8]
+    ..ultimoId = 10;
   grupo
     ..ultimo = grupales.last
     ..ultimoId = 24;
