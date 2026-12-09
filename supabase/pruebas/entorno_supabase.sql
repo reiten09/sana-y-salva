@@ -35,3 +35,27 @@ create function storage.foldername(name text) returns text[] language sql immuta
   select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 grant execute on function storage.foldername(text) to anon, authenticated;
 create publication supabase_realtime;
+
+-- pg_net y Vault (notificaciones push): guardan lo pedido en una tabla para
+-- que las pruebas lo revisen.
+create schema net;
+create table net.pedidos (
+  id bigint generated always as identity primary key,
+  url text, body jsonb, headers jsonb);
+create function net.http_post(
+  url text, body jsonb default '{}', params jsonb default '{}',
+  headers jsonb default '{}', timeout_milliseconds int default 5000)
+returns bigint language sql as $$
+  insert into net.pedidos (url, body, headers) values (url, body, headers)
+  returning id $$;
+create schema vault;
+create table vault.secrets (
+  id uuid primary key default gen_random_uuid(),
+  name text unique, secret text, description text);
+create view vault.decrypted_secrets as
+  select id, name, secret as decrypted_secret, description from vault.secrets;
+create function vault.create_secret(
+  new_secret text, new_name text default null, new_description text default '')
+returns uuid language sql as $$
+  insert into vault.secrets (name, secret, description)
+  values (new_name, new_secret, new_description) returning id $$;

@@ -84,6 +84,11 @@ funcione, ejecuta en **SQL Editor**
   La IP no se guarda, solo un hash con sal que se borra a los 2 días.
 - No crees vistas sobre esta tabla: una vista en `public` la expondría por la API.
 
+## 7. Notificaciones push
+
+Mensajes, solicitudes y alertas SOS con la app cerrada. Requiere un proyecto
+de Firebase. Sigue `docs/notificaciones_push.md`.
+
 ## Qué NO hacer
 
 - No pongas la llave `service_role` (o `sb_secret_…`) en la app ni la compartas.

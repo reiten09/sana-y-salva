@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../servicios/servicio_push.dart';
 import '../../servicios/servicios.dart';
 import '../../servicios/servidor_cuentas.dart';
 import '../../src/rust/api/cuentas.dart';
@@ -180,6 +181,8 @@ class RepositorioCuenta extends ChangeNotifier {
 
   /// Cierra la sesión y la olvida: la próxima vez se pide la contraseña.
   Future<void> salir() async {
+    // Antes de cerrar la sesión del servidor (después ya no se puede).
+    await ServicioPush.instancia.olvidarDispositivo();
     await sesion.borrar();
     await _servidor?.cerrarSesionServidor();
     cerrarSesion();

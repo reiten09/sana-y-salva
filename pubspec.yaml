@@ -54,6 +54,9 @@ dependencies:
   local_auth: ^3.0.2
   package_info_plus: ^10.2.2
   device_info_plus: ^13.3.0
+  # Notificaciones push (FCM; en iPhone, APNs a través de FCM).
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
 
 dev_dependencies:
   flutter_test:

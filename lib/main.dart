@@ -5,6 +5,7 @@ import 'app/tema.dart';
 import 'funciones/contactos/repositorio_contactos.dart';
 import 'funciones/patrones/controlador_patrones.dart';
 import 'funciones/perfil/repositorio_perfil.dart';
+import 'servicios/servicio_push.dart';
 import 'src/rust/frb_generated.dart';
 
 Future<void> main() async {
@@ -23,5 +24,7 @@ Future<void> main() async {
   // Atajos con botones y enlaces sanaysalva://. Se registra antes de
   // runApp para atender primero los enlaces (iOS).
   ControladorPatrones.instancia.iniciar();
+  // Notificaciones push (sin Firebase configurado, la app sigue igual).
+  ServicioPush.instancia.iniciar();
   runApp(const AppSegura());
 }

@@ -19,3 +19,8 @@ verify_jwt = false
 # auth.getUser (funciona con las llaves nuevas y las antiguas de JWT).
 [functions.admin-cuentas]
 verify_jwt = false
+
+# Solo la llama la base de datos (pg_net), con el secreto compartido
+# x-push-secreto. No recibe tokens de usuarias.
+[functions.enviar-push]
+verify_jwt = false
