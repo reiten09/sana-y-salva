@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../seguridad/numeros_ayuda.dart';
 
 /// Enlaces públicos del proyecto.
-const urlRepositorio = 'https://github.com/reiten09/app-segura';
+const urlRepositorio = 'https://github.com/reiten09/sana-y-salva';
 const urlPrivacidad = 'https://reiten09.github.io/sana-y-salva-web/privacidad/';
 const correoContacto = 'reiitenn@gmail.com';
 
