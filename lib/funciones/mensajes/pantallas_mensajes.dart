@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/componentes.dart';
+import '../../app/tema.dart';
 import '../cuenta/repositorio_cuenta.dart';
 import 'contenido.dart';
 import 'modelos.dart';
@@ -874,66 +876,68 @@ class _Burbuja extends StatelessWidget {
     final hora =
         '${m.creado.hour.toString().padLeft(2, '0')}:${m.creado.minute.toString().padLeft(2, '0')}';
 
-    final burbuja = Container(
-      constraints: BoxConstraints(
-        maxWidth: MediaQuery.sizeOf(context).width * 0.76,
-      ),
-      padding: const EdgeInsets.fromLTRB(14, 9, 12, 7),
-      decoration: BoxDecoration(color: fondo, borderRadius: radio),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (c.esGrupo && !mio && primeraDelGrupo)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: Text(
-                _repo.nombreDe(m.de),
-                style: tema.textTheme.labelMedium!.copyWith(
-                  color: esquema.primary,
-                ),
-              ),
+    final burbuja = m.sos
+        ? _BurbujaSos(c: c, m: m, mio: mio, hora: hora)
+        : Container(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * 0.76,
             ),
-          Wrap(
-            alignment: WrapAlignment.end,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            spacing: 10,
-            children: [
-              Text(
-                m.texto ?? m.error!,
-                style: tema.textTheme.bodyLarge!.copyWith(
-                  color: m.texto == null ? tintaSuave : tinta,
-                  fontStyle: m.texto == null ? FontStyle.italic : null,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      hora,
-                      style: tema.textTheme.labelSmall!.copyWith(
-                        color: tintaSuave,
+            padding: const EdgeInsets.fromLTRB(14, 9, 12, 7),
+            decoration: BoxDecoration(color: fondo, borderRadius: radio),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (c.esGrupo && !mio && primeraDelGrupo)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Text(
+                      _repo.nombreDe(m.de),
+                      style: tema.textTheme.labelMedium!.copyWith(
+                        color: esquema.primary,
                       ),
                     ),
-                    if (mio) ...[
-                      const SizedBox(width: 4),
-                      _IconoLectura(
-                        _repo.lecturaDe(c, m),
-                        tam: 15,
-                        color: _repo.lecturaDe(c, m) == Lectura.leido
-                            ? esquema.onPrimary
-                            : tintaSuave,
+                  ),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  spacing: 10,
+                  children: [
+                    Text(
+                      m.texto ?? m.error!,
+                      style: tema.textTheme.bodyLarge!.copyWith(
+                        color: m.texto == null ? tintaSuave : tinta,
+                        fontStyle: m.texto == null ? FontStyle.italic : null,
                       ),
-                    ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            hora,
+                            style: tema.textTheme.labelSmall!.copyWith(
+                              color: tintaSuave,
+                            ),
+                          ),
+                          if (mio) ...[
+                            const SizedBox(width: 4),
+                            _IconoLectura(
+                              _repo.lecturaDe(c, m),
+                              tam: 15,
+                              color: _repo.lecturaDe(c, m) == Lectura.leido
+                                  ? esquema.onPrimary
+                                  : tintaSuave,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ],
                 ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
+              ],
+            ),
+          );
 
     return Padding(
       padding: EdgeInsets.only(top: primeraDelGrupo ? 8 : 2),
@@ -1004,6 +1008,120 @@ class _Burbuja extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Alerta SOS dentro del chat: roja, con ícono y botón a la ubicación.
+class _BurbujaSos extends StatelessWidget {
+  const _BurbujaSos({
+    required this.c,
+    required this.m,
+    required this.mio,
+    required this.hora,
+  });
+
+  final Conversacion c;
+  final Mensaje m;
+  final bool mio;
+  final String hora;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    const blanco = Colors.white;
+    final suave = blanco.withValues(alpha: 0.82);
+    final enlace = m.enlace;
+    return Semantics(
+      container: true,
+      label: mio ? 'Tu alerta SOS' : 'Alerta SOS de ${_repo.nombreDe(m.de)}',
+      child: Container(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.82,
+        ),
+        decoration: BoxDecoration(
+          color: colorEmergencia,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: colorEmergenciaProfundo, width: 2),
+          boxShadow: [
+            BoxShadow(
+              color: colorEmergencia.withValues(alpha: 0.35),
+              blurRadius: 14,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 12, 14, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  color: blanco,
+                  size: 26,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  mio ? 'Enviaste una alerta SOS' : 'Alerta SOS',
+                  style: tema.textTheme.titleMedium!.copyWith(
+                    color: blanco,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              // El enlace ya está en el botón: no hace falta mostrarlo.
+              enlace == null
+                  ? (m.texto ?? '')
+                  : (m.texto ?? '')
+                        .replaceAll(enlace, '')
+                        .replaceAll('Última ubicación:', '')
+                        .trim(),
+              style: tema.textTheme.bodyLarge!.copyWith(color: blanco),
+            ),
+            if (enlace != null) ...[
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: blanco,
+                  foregroundColor: colorEmergenciaProfundo,
+                ),
+                icon: const Icon(Icons.location_on_outlined),
+                label: const Text('Ver ubicación'),
+                onPressed: () => launchUrl(
+                  Uri.parse(enlace),
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
+            ],
+            const SizedBox(height: 6),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  hora,
+                  style: tema.textTheme.labelSmall!.copyWith(color: suave),
+                ),
+                if (mio) ...[
+                  const SizedBox(width: 4),
+                  _IconoLectura(
+                    _repo.lecturaDe(c, m),
+                    tam: 15,
+                    color: _repo.lecturaDe(c, m) == Lectura.leido
+                        ? blanco
+                        : suave,
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1339,6 +1457,18 @@ class _InfoDirecta extends StatelessWidget {
           onChanged: (v) => _repo.marcarVerificada(otra, v),
         ),
         const Divider(),
+        if (_repo.contactos.contains(otra) && !bloqueada)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.sos_outlined),
+            title: const Text('Avisarle cuando active el SOS'),
+            subtitle: const Text(
+              'Le llega una alerta cifrada con tu ubicación en este chat, '
+              'además de los SMS.',
+            ),
+            value: _repo.recibeSos(otra),
+            onChanged: (v) => _repo.cambiarRecibeSos(otra, v),
+          ),
         ListTile(
           leading: Icon(bloqueada ? Icons.lock_open : Icons.block),
           title: Text(bloqueada ? 'Desbloquear' : 'Bloquear'),

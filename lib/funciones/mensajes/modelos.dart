@@ -76,6 +76,8 @@ class Mensaje {
     this.texto,
     this.error,
     this.estado = EstadoEnvio.enviado,
+    this.sos = false,
+    this.enlace,
   });
 
   /// Negativo mientras se envía (aún no tiene id del servidor).
@@ -86,6 +88,10 @@ class Mensaje {
   final String? texto;
   final String? error;
   final EstadoEnvio estado;
+
+  /// Alerta SOS (se muestra distinta) y su enlace a la ubicación.
+  final bool sos;
+  final String? enlace;
 }
 
 enum EstadoEnvio { enviando, enviado, fallido }

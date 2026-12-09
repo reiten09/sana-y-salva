@@ -5,8 +5,10 @@ import '../permisos/pantalla_permisos.dart';
 import '../../servicios/servicio_alertas.dart';
 import '../../servicios/servicios.dart';
 import '../../src/rust/api/sos.dart';
+import '../../src/rust/api/ubicacion.dart';
 import '../contactos/repositorio_contactos.dart';
 import '../cuenta/boton_cuenta.dart';
+import '../mensajes/repositorio_mensajes.dart';
 import '../perfil/repositorio_perfil.dart';
 import 'boton_sos.dart';
 
@@ -43,11 +45,31 @@ class _PantallaPanicoState extends State<PantallaPanico> {
       ubicacion: ubicacion,
       contactos: RepositorioContactos.instancia.contactos,
     );
+    // Por la app va en paralelo y nunca frena ni retrasa los SMS. Si no
+    // hay conexión, queda en cola y se reintenta sola.
+    final porApp = RepositorioMensajes.instancia.enviarAlertaSos(
+      texto: alerta.mensaje,
+      enlace: ubicacion == null ? null : enlaceMapa(punto: ubicacion),
+    );
     final resultado = await Servicios.alertas.enviar(alerta);
     if (!mounted) return;
 
     final n = alerta.destinatarios.length;
     final sinGps = ubicacion == null ? ' No se pudo obtener tu ubicación.' : '';
+    porApp.then((r) {
+      if (!mounted || _estado == null) return;
+      final extra = switch (r) {
+        ResultadoSosApp(enviadas: 0, pendientes: 0) => '',
+        ResultadoSosApp(pendientes: 0, :final enviadas) =>
+          ' También se avisó en la app a $enviadas contacto(s).',
+        ResultadoSosApp(enviadas: 0) =>
+          ' El aviso por la app se enviará cuando haya conexión.',
+        ResultadoSosApp(:final enviadas) =>
+          ' En la app llegó a $enviadas contacto(s); al resto se enviará '
+              'cuando haya conexión.',
+      };
+      if (extra.isNotEmpty) setState(() => _estado = '$_estado$extra');
+    });
     setState(() {
       _enviando = false;
       _estado = switch (resultado) {
@@ -55,7 +77,11 @@ class _PantallaPanicoState extends State<PantallaPanico> {
           'Alerta enviada por SMS a $n contacto(s).$sinGps',
         ResultadoEnvio.abiertoEnMensajes =>
           'Toca "Enviar" en Mensajes para avisar a $n contacto(s).$sinGps',
-        ResultadoEnvio.sinDestinatarios => 'No tienes contactos de confianza. Agrégalos en la pestaña Contactos.',
+        ResultadoEnvio.sinDestinatarios =>
+          RepositorioMensajes.instancia.contactosSos > 0
+              ? 'No tienes contactos de confianza con teléfono, así que no '
+                    'se enviaron SMS.'
+              : 'No tienes contactos de confianza. Agrégalos en la pestaña Contactos.',
         ResultadoEnvio.fallo => 'No se pudo enviar la alerta. Llama al 133.',
       };
     });

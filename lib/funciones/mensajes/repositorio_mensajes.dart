@@ -26,6 +26,8 @@ class RepositorioMensajes extends ChangeNotifier {
 
   static const _claveHuellas = 'mensajes.huellas';
   static const _claveVerificadas = 'mensajes.verificadas';
+  static const _claveSosPendientes = 'mensajes.sos_pendientes';
+  static const _claveSosExcluidas = 'mensajes.sos_excluidas';
 
   SupabaseClient? _cliente;
   String? _yo;
@@ -228,6 +230,7 @@ class RepositorioMensajes extends ChangeNotifier {
         // conexión en tiempo real mientras estaba en segundo plano).
         AppLifecycleListener(
           onResume: () {
+            _vaciarSos().ignore();
             if (_cliente == null) return;
             _asegurarCanal();
             recargar().ignore();
@@ -241,6 +244,7 @@ class RepositorioMensajes extends ChangeNotifier {
       await _cargarPreferencias();
       _aplicar(estado);
       _suscribir();
+      _vaciarSos().ignore();
     } catch (e) {
       error = mensajeErrorMensajes(e);
       notifyListeners();
@@ -249,6 +253,10 @@ class RepositorioMensajes extends ChangeNotifier {
 
   /// Cierra el canal y olvida las claves (al cerrar sesión).
   Future<void> detener() async {
+    _reintentoSos?.cancel();
+    _reintentoSos = null;
+    _cuentaSos = null;
+    _colaSos = [];
     _reintento?.cancel();
     _respaldo?.cancel();
     final canal = _canal;
@@ -353,6 +361,7 @@ class RepositorioMensajes extends ChangeNotifier {
           _respaldo?.cancel();
           // Lo que pasó mientras no había canal se trae una vez.
           if (reconexion) _recargarPronto();
+          _vaciarSos().ignore();
           notifyListeners();
         case RealtimeSubscribeStatus.channelError ||
             RealtimeSubscribeStatus.timedOut ||
@@ -593,6 +602,10 @@ class RepositorioMensajes extends ChangeNotifier {
     _verificadas = v == null
         ? {}
         : (jsonDecode(v) as List).cast<String>().toSet();
+    final x = await Servicios.almacen.leer('$_claveSosExcluidas.$_yo');
+    sosExcluidas = x == null
+        ? {}
+        : (jsonDecode(x) as List).cast<String>().toSet();
   }
 
   Future<void> _guardarPreferencias() async {
@@ -604,6 +617,150 @@ class RepositorioMensajes extends ChangeNotifier {
       '$_claveVerificadas.$_yo',
       jsonEncode(_verificadas.toList()),
     );
+  }
+
+  // ------------------------------------------------------------ SOS
+
+  /// Contactos de la app que NO reciben mis alertas SOS (por defecto
+  /// todas las reciben). Se guarda solo en este teléfono.
+  Set<String> sosExcluidas = {};
+
+  bool recibeSos(String contacto) => !sosExcluidas.contains(contacto);
+
+  Future<void> cambiarRecibeSos(String contacto, bool recibe) async {
+    recibe ? sosExcluidas.remove(contacto) : sosExcluidas.add(contacto);
+    notifyListeners();
+    await Servicios.almacen.escribir(
+      '$_claveSosExcluidas.$_yo',
+      jsonEncode(sosExcluidas.toList()),
+    );
+  }
+
+  /// Cuántos contactos de la app recibirían ahora una alerta SOS.
+  int get contactosSos =>
+      contactos.where((c) => recibeSos(c) && !bloqueadas.contains(c)).length;
+
+  Timer? _reintentoSos;
+  Future<void>? _vaciando;
+
+  /// Alertas pendientes, en memoria y guardadas en el teléfono (por si la
+  /// app se cierra sin conexión).
+  List<Map<String, dynamic>> _colaSos = [];
+  String? _cuentaSos;
+
+  Future<List<Map<String, dynamic>>> _cola(String cuenta) async {
+    if (_cuentaSos != cuenta) {
+      _cuentaSos = cuenta;
+      final t = await Servicios.almacen.leer('$_claveSosPendientes.$cuenta');
+      try {
+        _colaSos = t == null
+            ? []
+            : (jsonDecode(t) as List).cast<Map<String, dynamic>>();
+      } catch (_) {
+        _colaSos = [];
+      }
+    }
+    return _colaSos;
+  }
+
+  Future<void> _guardarCola(String cuenta) => Servicios.almacen.escribir(
+    '$_claveSosPendientes.$cuenta',
+    jsonEncode(_colaSos),
+  );
+
+  /// Envía la alerta SOS, cifrada, a cada contacto aceptado por su chat
+  /// directo. Nunca lanza: lo que no se pueda enviar queda guardado en el
+  /// teléfono y se reintenta (al conectar, al volver a la app y cada 20 s)
+  /// durante 24 horas.
+  Future<ResultadoSosApp> enviarAlertaSos({
+    required String texto,
+    String? enlace,
+  }) async {
+    try {
+      final cuenta = RepositorioCuenta.instancia.usuario;
+      if (cuenta.isEmpty) return const ResultadoSosApp(0, 0);
+      final alerta = <String, dynamic>{
+        'creada': DateTime.now().toUtc().toIso8601String(),
+        'contenido': AlertaSos(texto, enlace).escribir(),
+        // null = aún no se sabe a quién (sin conexión): se decide al
+        // conectar, con los contactos de ese momento.
+        'para': lista ? _destinatariosSos() : null,
+        'listos': <String>[],
+      };
+      (await _cola(cuenta)).add(alerta);
+      await _guardarCola(cuenta);
+      try {
+        await iniciar().timeout(const Duration(seconds: 20));
+      } catch (_) {}
+      // Si ya había una pasada en curso, espera y hace otra con esta alerta.
+      await _vaciando;
+      await _vaciarSos();
+      final para = (alerta['para'] as List?)?.length;
+      final listos = (alerta['listos'] as List).length;
+      return ResultadoSosApp(listos, para == null ? -1 : para - listos);
+    } catch (_) {
+      return const ResultadoSosApp(0, -1);
+    }
+  }
+
+  List<String> _destinatariosSos() => [
+    for (final c in contactos)
+      if (recibeSos(c) && !bloqueadas.contains(c)) c,
+  ];
+
+  /// Intenta enviar las alertas pendientes. Una sola pasada a la vez.
+  Future<void> _vaciarSos() =>
+      _vaciando ??= _vaciarSosUnaVez().catchError((_) {}).whenComplete(() {
+        _vaciando = null;
+      });
+
+  Future<void> _vaciarSosUnaVez() async {
+    final cuenta = RepositorioCuenta.instancia.usuario;
+    if (cuenta.isEmpty || _demo) return;
+    final cola = await _cola(cuenta);
+    final limite = DateTime.now().toUtc().subtract(const Duration(hours: 24));
+    cola.removeWhere(
+      (a) => !DateTime.parse(a['creada'] as String).isAfter(limite),
+    );
+    if (cola.isEmpty) {
+      _reintentoSos?.cancel();
+      _reintentoSos = null;
+      await _guardarCola(cuenta);
+      return;
+    }
+    // Reintento periódico mientras quede algo (aunque la mensajería no
+    // haya podido iniciar por falta de conexión).
+    _reintentoSos ??= Timer.periodic(const Duration(seconds: 20), (_) {
+      if (!lista) iniciar().ignore();
+      _vaciarSos().ignore();
+    });
+    if (!lista) return;
+    for (final a in [...cola]) {
+      final para = ((a['para'] as List?) ?? _destinatariosSos()).cast<String>();
+      a['para'] = para;
+      final listos = (a['listos'] as List).cast<String>().toSet();
+      // A todas a la vez: una conexión lenta con una no frena a las demás.
+      final enviadas = await Future.wait([
+        for (final c in para.where((c) => !listos.contains(c)))
+          _enviarSosA(c, a['contenido'] as String)
+              .timeout(const Duration(seconds: 15))
+              .then((_) => c, onError: (Object _) => ''),
+      ]);
+      a['listos'] = [...listos, ...enviadas.where((c) => c.isNotEmpty)];
+      if ((a['listos'] as List).length >= para.length) cola.remove(a);
+    }
+    await _guardarCola(cuenta);
+    if (cola.isEmpty) {
+      _reintentoSos?.cancel();
+      _reintentoSos = null;
+    }
+    notifyListeners();
+  }
+
+  Future<void> _enviarSosA(String contacto, String contenido) async {
+    final conv = await chatCon(contacto);
+    final fila = await _enviarCifrado(conv, contenido);
+    await _mensajeNuevo(fila);
   }
 
   /// Mensajes de una conversación (los más recientes, del más viejo al
@@ -670,6 +827,19 @@ class RepositorioMensajes extends ChangeNotifier {
         return null;
       case Desconocido():
         return null;
+      case AlertaSos(:final texto, :final enlace):
+        if (bloqueadas.contains(de)) {
+          return fallo('Mensaje de una usuaria bloqueada');
+        }
+        return Mensaje(
+          id: id,
+          conversacion: conv,
+          de: de,
+          creado: DateTime.parse(f['creado_en'] as String).toLocal(),
+          texto: texto,
+          sos: true,
+          enlace: enlace,
+        );
       case Texto(:final texto):
         if (bloqueadas.contains(de)) {
           return fallo('Mensaje de una usuaria bloqueada');
@@ -1187,4 +1357,16 @@ String mensajeErrorMensajes(Object e) {
   }
   if (e is AuthException) return 'Vuelve a iniciar sesión.';
   return mensajeError(e);
+}
+
+/// Resultado del envío de una alerta SOS por la app.
+class ResultadoSosApp {
+  const ResultadoSosApp(this.enviadas, this.pendientes);
+
+  /// Contactos a los que ya llegó.
+  final int enviadas;
+
+  /// Contactos a los que falta (se reintenta solo); -1 si aún no se sabe
+  /// a cuántas (no hubo conexión para ver la lista de contactos).
+  final int pendientes;
 }

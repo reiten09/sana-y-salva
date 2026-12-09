@@ -20,6 +20,23 @@ emojis y ver si el mensaje se **leyó**.
 | Leído y vista previa | `supabase/migrations/20261209060000_lecturas_y_vista_previa.sql` |
 | Reacciones (formato) | `lib/funciones/mensajes/contenido.dart` |
 
+## SOS por la app
+
+- Al activar el SOS, además de los SMS, cada contacto de la app recibe una
+  **alerta cifrada** en su chat directo con el texto del SMS y un botón
+  "Ver ubicación". Se ve roja, distinta de un mensaje normal.
+- Va **en paralelo**: el SMS no espera a la app. Si no hay conexión, la
+  alerta queda guardada en el teléfono y se reintenta al conectar, al
+  volver a la app y cada 20 s, durante 24 horas.
+- Por defecto la reciben todos los contactos aceptados. Se puede apagar
+  por contacto en la información del chat ("Avisarle cuando active el
+  SOS"); esa preferencia vive solo en el teléfono.
+- Formato: U+0001 + `{"t":"sos","x":texto,"u":enlace}`. El botón solo abre
+  enlaces https a Google Maps, OpenStreetMap o Apple Maps. Una versión
+  antigua de la app no muestra la alerta (la ignora), así que ambas
+  personas necesitan esta versión o una más nueva.
+- Aún no hay notificaciones push: la alerta se ve al abrir la app.
+
 ## Reacciones y leído
 
 - **Reacciones**: se mantiene presionado un mensaje (o doble toque para ❤️)
