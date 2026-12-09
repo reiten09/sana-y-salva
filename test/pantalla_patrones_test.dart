@@ -87,4 +87,27 @@ void main() {
     expect(control.pendiente, isNull);
     expect(find.textContaining('Enviando SOS'), findsNothing);
   });
+
+  testWidgets(
+    'un enlace sanaysalva:// siempre deja tiempo para cancelar, aunque la '
+    'cuenta atrás esté en 0',
+    (tester) async {
+      await AjustesPatrones.instancia.cambiarCuentaAtras(0);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: crearTema(),
+          home: const Scaffold(),
+          builder: (context, child) => CapaCuentaAtras(child: child!),
+        ),
+      );
+      final control = ControladorPatrones.instancia;
+      control.solicitar(AccionBoton.sos, desdeEnlace: true);
+      await tester.pump();
+      expect(control.pendiente, AccionBoton.sos);
+      expect(control.restante, ControladorPatrones.cuentaAtrasMinimaEnlace);
+      await tester.tap(find.text('Cancelar, fue sin querer'));
+      await tester.pump();
+      expect(control.pendiente, isNull);
+    },
+  );
 }

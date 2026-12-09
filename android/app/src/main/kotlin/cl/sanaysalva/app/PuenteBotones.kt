@@ -84,6 +84,10 @@ object PuenteBotones {
                     )
                     resultado.success(null)
                 }
+                "pantallaPrivada" -> {
+                    MainActivity.pantallaPrivada(llamada.arguments as? Boolean ?: false)
+                    resultado.success(null)
+                }
                 "quitarAviso" -> {
                     gestorNotificaciones().cancel(ID_AVISO)
                     resultado.success(null)

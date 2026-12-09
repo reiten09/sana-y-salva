@@ -91,6 +91,7 @@
 	<array>
 		<string>location</string>
 		<string>audio</string>
+		<string>remote-notification</string>
 	</array>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>

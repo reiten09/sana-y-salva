@@ -50,16 +50,20 @@ class ServidorEvidenciaSupabase implements ServidorEvidencia {
     // es la huella: subir dos veces el mismo audio no crea copias.
     final destino = '${c.auth.currentUser!.id}/$huellaSha256.m4a';
     try {
-      await c.storage
-          .from(bucket)
-          .upload(
-            destino,
-            File(ruta),
-            fileOptions: const FileOptions(
-              contentType: 'audio/mp4',
-              upsert: true,
-            ),
-          );
+      try {
+        // Sin "upsert": la evidencia ya subida no se puede reemplazar (el
+        // servidor tampoco lo permite).
+        await c.storage
+            .from(bucket)
+            .upload(
+              destino,
+              File(ruta),
+              fileOptions: const FileOptions(contentType: 'audio/mp4'),
+            );
+      } on StorageException catch (e) {
+        // Ya estaba subido (mismo nombre = misma huella = mismo audio).
+        if (!esDuplicado(e)) rethrow;
+      }
       final segundos = dias * 24 * 60 * 60;
       final url = await c.storage
           .from(bucket)
@@ -77,6 +81,12 @@ class ServidorEvidenciaSupabase implements ServidorEvidencia {
     }
   }
 }
+
+/// `true` si Storage rechazó la subida porque el archivo ya existe.
+bool esDuplicado(StorageException e) =>
+    e.statusCode == '409' ||
+    e.message.toLowerCase().contains('already exists') ||
+    e.message.toLowerCase().contains('duplicate');
 
 /// Para pruebas: no sube nada.
 class ServidorEvidenciaSimulado implements ServidorEvidencia {

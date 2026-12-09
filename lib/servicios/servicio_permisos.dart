@@ -23,8 +23,9 @@ enum PermisoApp {
   notificaciones(
     'Notificaciones',
     Icons.notifications,
-    'Para mostrar un aviso mientras compartes tu trayecto. Así el '
-        'seguimiento sigue aunque apagues la pantalla.',
+    'Para avisarte de mensajes, solicitudes y alertas SOS de tus contactos '
+        'aunque la app esté cerrada (sin mostrar lo que dicen), y para el '
+        'aviso mientras compartes tu trayecto.',
   ),
   microfono(
     'Micrófono',

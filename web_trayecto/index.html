@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<!-- Si cambias el <script> de abajo, recalcula su hash sha256 aquí
+     (o la página dejará de funcionar). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://unpkg.com 'sha256-FJWlR3DyGYd/rJ3WrVpHY/dmL3tMtRnDWrbl7d8QBdI='; style-src https://unpkg.com 'unsafe-inline'; img-src https://server.arcgisonline.com https://unpkg.com data:; connect-src https://woldfwvcgithvzlfsvac.supabase.co; base-uri 'none'; form-action 'none'">
+<!-- El token va después de "#", que el navegador nunca envía; aun así,
+     ninguna petición manda de dónde viene. -->
+<meta name="referrer" content="no-referrer">
 <title>Trayecto en vivo · Sana y Salva</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">

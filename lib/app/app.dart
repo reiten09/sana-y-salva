@@ -4,10 +4,14 @@ import '../funciones/contactos/pantalla_contactos.dart';
 import '../funciones/cuenta/pantallas_cuenta.dart';
 import '../funciones/evidencia/pantalla_evidencia.dart';
 import '../funciones/mensajes/pantallas_mensajes.dart';
+import '../funciones/mensajes/repositorio_mensajes.dart';
 import '../funciones/panico/pantalla_panico.dart';
 import '../funciones/patrones/capa_cuenta_atras.dart';
 import '../funciones/permisos/pantalla_permisos.dart';
 import '../funciones/ruta/pantalla_ruta.dart';
+import '../servicios/servicio_push.dart';
+import '../funciones/seguridad/llamada_falsa.dart';
+import '../funciones/seguridad/modo_discreto.dart';
 import 'tema.dart';
 
 class AppSegura extends StatelessWidget {
@@ -27,7 +31,11 @@ class AppSegura extends StatelessWidget {
         // la app siempre parte en la pantalla principal.
         initialRoute: '/',
         home: const PuertaCuenta(child: Inicio()),
-        builder: (context, child) => CapaCuentaAtras(child: child!),
+        // De abajo hacia arriba: la app, la calculadora del modo discreto,
+        // la llamada falsa y la cuenta atrás del SOS (siempre visible).
+        builder: (context, child) => CapaCuentaAtras(
+          child: CapaLlamadaFalsa(child: CapaDiscreta(child: child!)),
+        ),
       ),
     );
   }
@@ -46,9 +54,39 @@ class _InicioState extends State<Inicio> {
   void initState() {
     super.initState();
     // La primera vez, pide los permisos con calma (no en plena emergencia).
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => PantallaPermisos.mostrarSiHaceFalta(context),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      PantallaPermisos.mostrarSiHaceFalta(context);
+      // Si la app se abrió tocando una notificación (o se tocó con la app
+      // bloqueada), se atiende ahora que ya pasó el desbloqueo.
+      _abrirDestino();
+      ServicioPush.instancia.revisarNotificacionInicial();
+    });
+    ServicioPush.instancia.destino.addListener(_abrirDestino);
+  }
+
+  @override
+  void dispose() {
+    ServicioPush.instancia.destino.removeListener(_abrirDestino);
+    super.dispose();
+  }
+
+  /// Notificación tocada: va a Mensajes y, si es de un chat, lo abre.
+  Future<void> _abrirDestino() async {
+    final destino = ServicioPush.instancia.destino.value;
+    if (destino == null || !mounted) return;
+    ServicioPush.instancia.destino.value = null;
+    _irA(2);
+    if (destino is! DestinoChat || destino.conversacion == null) return;
+    final repo = RepositorioMensajes.instancia;
+    try {
+      await repo.iniciar().timeout(const Duration(seconds: 15));
+      if (repo.conversacion(destino.conversacion!) == null) {
+        await repo.recargar();
+      }
+    } catch (_) {}
+    if (!mounted || repo.conversacion(destino.conversacion!) == null) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    abrirChat(context, destino.conversacion!);
   }
 
   int _indice = 0;

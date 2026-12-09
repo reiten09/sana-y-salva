@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El sonido de la alerta SOS se pide por nombre desde el servidor: que la
+     reducción de recursos del build de release no lo borre. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/sos" />

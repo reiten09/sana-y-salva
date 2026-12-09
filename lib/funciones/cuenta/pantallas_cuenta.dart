@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/tema.dart';
+import '../../servicios/pantalla_privada.dart';
 import '../../src/rust/api/cuentas.dart';
 import '../panico/pantalla_panico.dart';
 import 'repositorio_cuenta.dart';
@@ -20,11 +21,62 @@ class PuertaCuenta extends StatefulWidget {
 
 class _PuertaCuentaState extends State<PuertaCuenta> {
   final _cuenta = RepositorioCuenta.instancia;
+  late final AppLifecycleListener _ciclo;
+  DateTime? _salio;
+  bool _preguntando = false;
 
   @override
   void initState() {
     super.initState();
     _cuenta.cargar();
+    _ciclo = AppLifecycleListener(
+      onHide: () => _salio ??= DateTime.now(),
+      onShow: () {
+        final salio = _salio;
+        _salio = null;
+        if (salio != null) {
+          _cuenta.alVolverDeSegundoPlano(DateTime.now().difference(salio));
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _ciclo.dispose();
+    super.dispose();
+  }
+
+  /// La primera vez que inicia sesión: ¿huella o patrón al abrir la app?
+  Future<void> _preguntarBloqueo() async {
+    if (_preguntando) return;
+    _preguntando = true;
+    final usar = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.fingerprint, size: 40),
+        title: const Text('¿Abrir la app con tu huella?'),
+        content: const Text(
+          'Al abrir Sana y Salva te pediremos tu huella o el patrón / PIN '
+          'de tu celular, así nadie más puede entrar aunque tenga tu teléfono. '
+          'El botón SOS y los atajos con los botones de volumen siempre '
+          'funcionan, sin desbloquear. Puedes cambiarlo en el menú de tu cuenta.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Ahora no'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sí, usar huella o patrón'),
+          ),
+        ],
+      ),
+    );
+    await _cuenta.cambiarBloqueo(usar ?? false);
+    _preguntando = false;
   }
 
   @override
@@ -37,7 +89,13 @@ class _PuertaCuentaState extends State<PuertaCuenta> {
             body: Center(child: CircularProgressIndicator()),
           );
         }
+        if (_cuenta.debePreguntarBloqueo) {
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _preguntarBloqueo(),
+          );
+        }
         if (_cuenta.sesionIniciada) return widget.child;
+        if (_cuenta.bloqueada) return const PantallaDesbloqueo();
         if (_cuenta.tieneCuenta) return const PantallaIniciarSesion();
         return const PantallaCrearCuenta();
       },
@@ -268,6 +326,18 @@ class _PantallaPalabrasState extends State<PantallaPalabras> {
   bool _anotadas = false;
 
   @override
+  void initState() {
+    super.initState();
+    PantallaPrivada.activar();
+  }
+
+  @override
+  void dispose() {
+    PantallaPrivada.desactivar();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final estilo = Theme.of(context).textTheme.titleLarge;
     return PopScope(
@@ -356,10 +426,12 @@ class _PantallaIniciarSesionState extends State<PantallaIniciarSesion> {
     });
     try {
       final cuenta = RepositorioCuenta.instancia;
-      final eraNueva = !cuenta.tieneCuenta;
       await cuenta.iniciarSesion(_contrasena.text, usuario: _usuario.text);
-      // Si se abrió encima de "Crear cuenta", se cierra para ver la app.
-      if (eraNueva && mounted) Navigator.of(context).pop();
+      // Si se abrió encima de otra pantalla ("Crear cuenta" o el
+      // desbloqueo), se cierra para ver la app.
+      if (mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
     } catch (e) {
       if (mounted) setState(() => _error = mensajeError(e));
     } finally {
@@ -434,6 +506,21 @@ class _PantallaRecuperarState extends State<PantallaRecuperar> {
   final _repetir = TextEditingController();
   bool _trabajando = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    PantallaPrivada.activar();
+  }
+
+  @override
+  void dispose() {
+    PantallaPrivada.desactivar();
+    for (final c in [_usuario, ..._palabras, _contrasena, _repetir]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
 
   Future<void> _recuperar() async {
     if (_contrasena.text != _repetir.text) {
@@ -534,6 +621,65 @@ class _PantallaRecuperarState extends State<PantallaRecuperar> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Text('Recuperar'),
+        ),
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------------------ desbloqueo
+
+/// Pide la huella o el patrón del teléfono para abrir la app. El botón SOS
+/// está arriba, sin desbloquear.
+class PantallaDesbloqueo extends StatefulWidget {
+  const PantallaDesbloqueo({super.key});
+
+  @override
+  State<PantallaDesbloqueo> createState() => _PantallaDesbloqueoState();
+}
+
+class _PantallaDesbloqueoState extends State<PantallaDesbloqueo> {
+  bool _fallo = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Muestra el diálogo del sistema apenas se abre la pantalla.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _desbloquear());
+  }
+
+  Future<void> _desbloquear() async {
+    final ok = await RepositorioCuenta.instancia.desbloquear();
+    if (!ok && mounted) setState(() => _fallo = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cuenta = RepositorioCuenta.instancia;
+    return _Formulario(
+      titulo: 'Hola, ${cuenta.usuario}',
+      bajada: 'Usa tu huella o el patrón de tu celular para entrar.',
+      hijos: [
+        if (_fallo) ...[
+          Text(
+            'No se pudo verificar. Inténtalo otra vez.',
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+          const SizedBox(height: 16),
+        ],
+        FilledButton.icon(
+          onPressed: _desbloquear,
+          icon: const Icon(Icons.fingerprint),
+          label: const Text('Desbloquear'),
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const PantallaIniciarSesion(),
+            ),
+          ),
+          child: const Text('Entrar con mi contraseña'),
         ),
       ],
     );

@@ -67,6 +67,28 @@ enlace firmado que vence en 7 días, junto con la huella SHA-256.
 Sin este paso, la app avisa que no pudo crear el enlace y ofrece mandar el
 archivo por WhatsApp.
 
+## 6. Sugerencias
+
+Para que la pantalla **Sugerencias** (menú de la cuenta, arriba a la derecha)
+funcione, ejecuta en **SQL Editor**
+`supabase/migrations/20261209093000_sugerencias.sql`.
+
+- Las sugerencias se leen en **Table Editor → sugerencias**. La columna
+  `estado` (`nueva`, `leida`, `en_curso`, `hecha`, `descartada`) y
+  `nota_interna` son para tu seguimiento.
+- `autora` vacía = anónima. Para ver el usuario de las firmadas:
+  `select s.*, c.usuario from sugerencias s left join cuentas c on c.id = s.autora order by s.creada_en desc;`
+- Nadie puede leerlas, editarlas ni borrarlas desde la app: solo se insertan
+  con la función `enviar_sugerencia`, que valida el texto y limita los envíos
+  (3 cada 10 min y 10 al día por persona o IP; 300 anónimas al día en total).
+  La IP no se guarda, solo un hash con sal que se borra a los 2 días.
+- No crees vistas sobre esta tabla: una vista en `public` la expondría por la API.
+
+## 7. Notificaciones push
+
+Mensajes, solicitudes y alertas SOS con la app cerrada. Requiere un proyecto
+de Firebase. Sigue `docs/notificaciones_push.md`.
+
 ## Qué NO hacer
 
 - No pongas la llave `service_role` (o `sb_secret_…`) en la app ni la compartas.
