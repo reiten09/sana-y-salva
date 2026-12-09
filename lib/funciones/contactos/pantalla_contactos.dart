@@ -41,11 +41,12 @@ class PantallaContactos extends StatelessWidget {
     );
     if (guardar != true || !context.mounted) return;
     try {
-      RepositorioContactos.instancia.agregar(
+      await RepositorioContactos.instancia.agregar(
         nombre: nombre.text,
         telefono: telefono.text,
       );
     } catch (e) {
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Contacto no válido: $e')));
     }

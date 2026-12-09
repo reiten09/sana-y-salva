@@ -109,11 +109,26 @@ flutter test integration_test  # en dispositivo, llama a Rust de verdad
 
 | Función | Plugins previstos | Estado |
 |---|---|---|
-| Botón de pánico en segundo plano | `flutter_background_service`, `flutter_local_notifications` | Simulado |
-| Envío de alertas | `telephony` (Android), `url_launcher` (iOS) | Simulado |
-| GPS y ruta | `geolocator`, `google_maps_flutter` o `flutter_map` | Simulado |
+| Envío de alertas SOS por SMS | `another_telephony` (Android), `url_launcher` (iOS) | **Listo** |
+| Ubicación GPS en la alerta | `geolocator` | **Listo** |
+| Contactos y nombre guardados cifrados | `flutter_secure_storage`, `shared_preferences` + `cifrado.rs` | **Listo** |
+| Compartir ruta en tiempo real | `geolocator`, `flutter_map` | Pendiente |
 | Grabación de evidencia | `record`, `camera` | Simulado |
-| Guardado cifrado | `flutter_secure_storage` + `cifrado.rs` | Pendiente |
+| Botón de pánico en segundo plano | `flutter_background_service`, `flutter_local_notifications` | Pendiente |
+
+### Cómo funciona el SOS
+
+1. Mantén presionado el botón **SOS**.
+2. La app toma tu ubicación GPS (si no hay señal en 10 s, usa la última conocida).
+3. El núcleo Rust arma el mensaje con un enlace de Google Maps y elige a los
+   contactos que tienen activado "avisar en SOS".
+4. **Android:** los SMS se envían solos (pide el permiso de SMS la primera vez).
+   **iOS:** Apple no permite enviar SMS automáticamente, así que se abre
+   Mensajes con todo escrito y basta con tocar "Enviar".
+
+> Ojo para publicar en Google Play: el permiso `SEND_SMS` está restringido y
+> requiere declarar el uso en la consola de Play. Si no se aprueba, la app
+> abre la app de mensajes igual que en iOS.
 
 Los nombres de la app (`app_segura`) y del paquete (`cl.reiten.app_segura`)
 son provisionales.
