@@ -35,7 +35,8 @@ class Conversacion {
     required this.actualizada,
     required this.integrantes,
     this.nombreCifrado,
-  });
+    Map<String, int>? lecturas,
+  }) : lecturas = lecturas ?? {};
 
   final String id;
   final TipoConversacion tipo;
@@ -47,6 +48,15 @@ class Conversacion {
 
   /// Nombre del grupo ya descifrado (lo pone el repositorio).
   String? nombre;
+
+  /// Hasta qué mensaje leyó cada integrante (id de mensaje).
+  final Map<String, int> lecturas;
+
+  /// Último mensaje visible (no reacción), para la lista de chats.
+  Mensaje? ultimo;
+
+  /// Id del mensaje más nuevo de cualquier tipo.
+  int ultimoId = 0;
 
   bool get esGrupo => tipo == TipoConversacion.grupo;
 
@@ -65,15 +75,23 @@ class Mensaje {
     required this.creado,
     this.texto,
     this.error,
+    this.estado = EstadoEnvio.enviado,
   });
 
+  /// Negativo mientras se envía (aún no tiene id del servidor).
   final int id;
   final String conversacion;
   final String de;
   final DateTime creado;
   final String? texto;
   final String? error;
+  final EstadoEnvio estado;
 }
+
+enum EstadoEnvio { enviando, enviado, fallido }
+
+/// Cómo va un mensaje mío: enviado, leído por alguien o por todas.
+enum Lectura { enviando, fallido, enviado, leidoPorAlguna, leido }
 
 /// Solicitud de contacto pendiente.
 class Solicitud {
