@@ -47,20 +47,36 @@ Teléfono A escribe ──► Supabase guarda el mensaje (cifrado)
 4. **Google Analytics: desactívalo.** La app no lo usa y así no se
    comparten datos de uso con Google. Toca **Crear proyecto**.
 
-## Paso 2. Agregar la app Android y descargar `google-services.json`
+## Paso 2. Agregar las dos apps Android y descargar `google-services.json`
+
+La app se compila en dos versiones con distinto nombre de paquete: la de
+Play Store (`cl.sanaysalva.app`) y la del APK para instalar a mano
+(`cl.sanaysalva.app.sideload`). Firebase tiene que conocer **las dos**, y el
+archivo se descarga **después** de agregarlas, para que traiga ambas.
 
 1. En la página del proyecto, toca el ícono de **Android**.
 2. **Nombre del paquete de Android:** `cl.sanaysalva.app` (exacto).
-3. Apodo: `Sana y Salva Android`. El SHA-1 no hace falta. **Registrar app**.
-4. Toca **Descargar google-services.json**.
-5. Ponlo en la carpeta del proyecto, en `android\app\google-services.json`
+3. Apodo: `Sana y Salva (Play Store)`. El SHA-1 no hace falta. **Registrar
+   app**. En los pasos siguientes del asistente («Descargar», «Agregar el
+   SDK de Firebase») toca **Siguiente** hasta **Ir a la consola**: el código
+   ya está hecho y el archivo se baja al final.
+4. Vuelve a la página del proyecto → **Agregar app** → **Android** otra vez.
+5. **Nombre del paquete:** `cl.sanaysalva.app.sideload` (exacto). Apodo:
+   `Sana y Salva (APK)`. **Registrar app** y sigue hasta **Ir a la consola**.
+6. Ahora toca el engranaje ⚙️ → **Configuración del proyecto** → pestaña
+   **General**, baja hasta **Tus apps**, elige cualquiera de las dos apps
+   Android y toca **google-services.json** para descargarlo. Es un solo
+   archivo y trae las dos apps (si lo abres con el Bloc de notas, verás
+   `cl.sanaysalva.app` y `cl.sanaysalva.app.sideload`).
+7. Ponlo en la carpeta del proyecto, en `android\app\google-services.json`
    (al lado de `build.gradle.kts`). O súbelo al chat y Claude lo deja en su
    lugar.
-6. Los pasos siguientes del asistente («Agregar el SDK de Firebase»), sáltalos
-   con **Siguiente** / **Ir a la consola**: ya están hechos en el código.
 
 > Este archivo no es una contraseña (identifica la app ante Firebase), pero
-> igual queda fuera del repositorio (`.gitignore`).
+> igual queda fuera del repositorio (`.gitignore`). Si más adelante se agrega
+> otra versión con otro nombre de paquete, hay que agregarla en Firebase y
+> volver a descargar el archivo: sin ella la compilación falla con «No
+> matching client found for package name».
 
 ## Paso 3. Crear la llave de la cuenta de servicio (secreta)
 
