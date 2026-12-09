@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/tema.dart';
 import '../../servicios/pantalla_privada.dart';
 import '../../src/rust/api/cuentas.dart';
+import '../acerca/pantalla_acerca.dart';
 import '../panico/pantalla_panico.dart';
 import 'repositorio_cuenta.dart';
 
@@ -148,7 +149,18 @@ class _Formulario extends StatelessWidget {
     final texto = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(actions: const [_BotonSos()]),
+      appBar: AppBar(
+        // Claro / oscuro desde la primera pantalla, antes de tener cuenta.
+        actions: [
+          const BotonTema(),
+          IconButton(
+            tooltip: 'Acerca de',
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => PantallaAcercaDe.abrir(context),
+          ),
+          const _BotonSos(),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),

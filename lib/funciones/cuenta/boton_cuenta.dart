@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../acerca/pantalla_acerca.dart';
 import '../admin/pantalla_admin.dart';
 import '../admin/repositorio_admin.dart';
 import '../sugerencias/pantalla_sugerencias.dart';
@@ -108,6 +109,14 @@ class BotonCuenta extends StatelessWidget {
               title: Text('Administración'),
             ),
           ),
+        PopupMenuItem<void>(
+          onTap: () => PantallaAcercaDe.abrir(context),
+          child: const ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.info_outline),
+            title: Text('Acerca de'),
+          ),
+        ),
         PopupMenuItem<void>(
           onTap: () => _cerrarSesion(context),
           child: const ListTile(
