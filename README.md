@@ -145,8 +145,10 @@ nombre interno del proyecto Dart sigue siendo `app_segura`. El ícono
    En iPhone los avisos se envían con el botón "Enviar mi ubicación ahora".
 3. Al tocar "Llegué bien", tus contactos reciben el aviso de llegada.
 
-El mapa usa OpenStreetMap. Para publicar la app con mucho uso conviene
-cambiar a un proveedor de mapas con clave propia.
+Los mapas (app y página del enlace) usan las teselas de CARTO con datos de
+OpenStreetMap. Son gratis con atribución para uso no comercial; si la app
+crece o se vuelve comercial, hay que pasar a un plan de CARTO o a otro
+proveedor con clave propia.
 
 ## Permisos
 

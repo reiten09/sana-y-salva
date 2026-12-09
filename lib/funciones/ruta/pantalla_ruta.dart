@@ -118,8 +118,11 @@ class _PantallaRutaState extends State<PantallaRuta> {
                   ),
                   children: [
                     TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      // Mapas de CARTO (gratis con atribución): los
+                      // servidores de OpenStreetMap no admiten apps.
+                      urlTemplate: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+                      subdomains: const ['a', 'b', 'c', 'd'],
+                      retinaMode: RetinaMode.isHighDensity(context),
                       userAgentPackageName: 'cl.sanaysalva.app',
                     ),
                     if (puntos.length > 1)
@@ -146,7 +149,7 @@ class _PantallaRutaState extends State<PantallaRuta> {
                         ],
                       ),
                     SimpleAttributionLayer(
-                      builder: (_) => const Text('© OpenStreetMap'),
+                      builder: (_) => const Text('© OpenStreetMap · © CARTO'),
                     ),
                   ],
                 ),
