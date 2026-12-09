@@ -15,6 +15,7 @@ cifrado. También se puede **bloquear** y **reportar**.
 | Tablas, RLS y funciones | `supabase/migrations/20261209010000_mensajeria.sql` |
 | Avisos en tiempo real | `supabase/migrations/20261209020000_avisos_tiempo_real.sql` |
 | Limpieza de grupos vacíos | `supabase/migrations/20261209030000_conversaciones_huerfanas.sql` |
+| Estado en una llamada | `supabase/migrations/20261209040000_estado_mensajeria.sql` |
 
 ## Usuario único
 
@@ -106,6 +107,24 @@ por conversación y época:
 | Reportar; leer la tabla de reportes desde la app | OK / sin permiso |
 | Sin sesión: llamar funciones o leer mensajes | 401 |
 | Tiempo real: mensaje del grupo / chat privado ajeno / avisos ajenos | llega / no llega / no llega |
+
+## Velocidad
+
+El proyecto está en **East US (Ohio)**: desde Chile cada viaje al servidor
+tarda unos 220–300 ms. Por eso la app hace lo mínimo de viajes:
+
+- `estado_mensajeria()` trae identidad, contactos, solicitudes, bloqueos,
+  chats, claves y perfiles en **una** llamada (~250 ms).
+- Abrir un chat que ya está en la lista no pregunta al servidor.
+- Las solicitudes y aceptaciones llegan a los dos teléfonos en menos de
+  1 s por tiempo real. Si el canal se corta, la app se reconecta sola
+  (2, 4, 8… hasta 60 s), consulta cada 15 s mientras tanto y se pone al
+  día al volver a primer plano.
+- Crear y recuperar la cuenta hacen dos derivaciones Argon2id; ahora corren
+  a la vez.
+
+Para bajar a ~40 ms por viaje habría que crear el proyecto en **South
+America (São Paulo)** y mover los datos.
 
 ## Pendiente
 
