@@ -11,10 +11,16 @@ class AppSegura extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'App Segura',
-      theme: crearTema(),
-      home: const Inicio(),
+    final tema = ControladorTema.instancia;
+    return ListenableBuilder(
+      listenable: tema,
+      builder: (context, _) => MaterialApp(
+        title: 'App Segura',
+        theme: crearTema(Brightness.light),
+        darkTheme: crearTema(Brightness.dark),
+        themeMode: tema.modo,
+        home: const Inicio(),
+      ),
     );
   }
 }

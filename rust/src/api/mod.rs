@@ -11,5 +11,6 @@ pub mod contactos;
 pub mod cifrado;
 pub mod evidencia;
 pub mod inicio;
+pub mod ruta;
 pub mod sos;
 pub mod ubicacion;

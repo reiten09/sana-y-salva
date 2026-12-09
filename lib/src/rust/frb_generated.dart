@@ -7,6 +7,7 @@ import 'api/cifrado.dart';
 import 'api/contactos.dart';
 import 'api/evidencia.dart';
 import 'api/inicio.dart';
+import 'api/ruta.dart';
 import 'api/sos.dart';
 import 'api/ubicacion.dart';
 
@@ -74,7 +75,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -274308572;
+  int get rustContentHash => 974936608;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -97,6 +98,12 @@ abstract class RustLibApi extends BaseApi {
     required List<ContactoConfianza> contactos,
   });
 
+  bool crateApiRutaDebeEnviarActualizacion({
+    required PuntoGeo ultimoAviso,
+    required PuntoGeo actual,
+    required ReglasActualizacion reglas,
+  });
+
   Future<Uint8List> crateApiCifradoDescifrar({
     required List<int> clave,
     required List<int> mensaje,
@@ -106,6 +113,8 @@ abstract class RustLibApi extends BaseApi {
     required PuntoGeo a,
     required PuntoGeo b,
   });
+
+  double crateApiRutaDistanciaRecorrida({required List<PuntoGeo> puntos});
 
   String crateApiUbicacionEnlaceMapa({required PuntoGeo punto});
 
@@ -119,6 +128,18 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiInicioInitApp();
 
+  String crateApiRutaMensajeActualizacion({
+    required String nombre,
+    required PuntoGeo punto,
+  });
+
+  String crateApiRutaMensajeInicioTrayecto({
+    required String nombre,
+    PuntoGeo? punto,
+  });
+
+  String crateApiRutaMensajeLlegada({required String nombre, PuntoGeo? punto});
+
   String crateApiContactosNormalizarTelefono({required String entrada});
 
   Future<RegistroEvidencia> crateApiEvidenciaRegistrarEvidencia({
@@ -126,6 +147,8 @@ abstract class RustLibApi extends BaseApi {
     required List<int> contenido,
     required PlatformInt64 creadoMs,
   });
+
+  ReglasActualizacion crateApiRutaReglasPorDefecto();
 
   ContactoConfianza crateApiContactosValidarContacto({
     required ContactoConfianza contacto,
@@ -211,6 +234,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  bool crateApiRutaDebeEnviarActualizacion({
+    required PuntoGeo ultimoAviso,
+    required PuntoGeo actual,
+    required ReglasActualizacion reglas,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_punto_geo(ultimoAviso, serializer);
+          sse_encode_box_autoadd_punto_geo(actual, serializer);
+          sse_encode_box_autoadd_reglas_actualizacion(reglas, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiRutaDebeEnviarActualizacionConstMeta,
+        argValues: [ultimoAviso, actual, reglas],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRutaDebeEnviarActualizacionConstMeta =>
+      const TaskConstMeta(
+        debugName: "debe_enviar_actualizacion",
+        argNames: ["ultimoAviso", "actual", "reglas"],
+      );
+
+  @override
   Future<Uint8List> crateApiCifradoDescifrar({
     required List<int> clave,
     required List<int> mensaje,
@@ -224,7 +279,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 3,
+            funcId: 4,
             port: port_,
           );
         },
@@ -255,7 +310,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_punto_geo(a, serializer);
           sse_encode_box_autoadd_punto_geo(b, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_f_64,
@@ -272,13 +327,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "distancia_metros", argNames: ["a", "b"]);
 
   @override
+  double crateApiRutaDistanciaRecorrida({required List<PuntoGeo> puntos}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_punto_geo(puntos, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_f_64,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiRutaDistanciaRecorridaConstMeta,
+        argValues: [puntos],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRutaDistanciaRecorridaConstMeta =>
+      const TaskConstMeta(
+        debugName: "distancia_recorrida",
+        argNames: ["puntos"],
+      );
+
+  @override
   String crateApiUbicacionEnlaceMapa({required PuntoGeo punto}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_punto_geo(punto, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -307,7 +388,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_box_autoadd_punto_geo(actual, serializer);
           sse_encode_list_punto_geo(ruta, serializer);
           sse_encode_f_64(toleranciaM, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -335,7 +416,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 9,
             port: port_,
           );
         },
@@ -362,7 +443,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 10,
             port: port_,
           );
         },
@@ -381,13 +462,99 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "init_app", argNames: []);
 
   @override
+  String crateApiRutaMensajeActualizacion({
+    required String nombre,
+    required PuntoGeo punto,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(nombre, serializer);
+          sse_encode_box_autoadd_punto_geo(punto, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiRutaMensajeActualizacionConstMeta,
+        argValues: [nombre, punto],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRutaMensajeActualizacionConstMeta =>
+      const TaskConstMeta(
+        debugName: "mensaje_actualizacion",
+        argNames: ["nombre", "punto"],
+      );
+
+  @override
+  String crateApiRutaMensajeInicioTrayecto({
+    required String nombre,
+    PuntoGeo? punto,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(nombre, serializer);
+          sse_encode_opt_box_autoadd_punto_geo(punto, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiRutaMensajeInicioTrayectoConstMeta,
+        argValues: [nombre, punto],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRutaMensajeInicioTrayectoConstMeta =>
+      const TaskConstMeta(
+        debugName: "mensaje_inicio_trayecto",
+        argNames: ["nombre", "punto"],
+      );
+
+  @override
+  String crateApiRutaMensajeLlegada({required String nombre, PuntoGeo? punto}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(nombre, serializer);
+          sse_encode_opt_box_autoadd_punto_geo(punto, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiRutaMensajeLlegadaConstMeta,
+        argValues: [nombre, punto],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRutaMensajeLlegadaConstMeta => const TaskConstMeta(
+    debugName: "mensaje_llegada",
+    argNames: ["nombre", "punto"],
+  );
+
+  @override
   String crateApiContactosNormalizarTelefono({required String entrada}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(entrada, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -422,7 +589,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 15,
             port: port_,
           );
         },
@@ -444,6 +611,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  ReglasActualizacion crateApiRutaReglasPorDefecto() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_reglas_actualizacion,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiRutaReglasPorDefectoConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRutaReglasPorDefectoConstMeta =>
+      const TaskConstMeta(debugName: "reglas_por_defecto", argNames: []);
+
+  @override
   ContactoConfianza crateApiContactosValidarContacto({
     required ContactoConfianza contacto,
   }) {
@@ -452,7 +641,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_contacto_confianza(contacto, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_contacto_confianza,
@@ -485,7 +674,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 18,
             port: port_,
           );
         },
@@ -512,7 +701,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -568,6 +757,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PuntoGeo dco_decode_box_autoadd_punto_geo(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_punto_geo(raw);
+  }
+
+  @protected
+  ReglasActualizacion dco_decode_box_autoadd_reglas_actualizacion(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_reglas_actualizacion(raw);
   }
 
   @protected
@@ -667,6 +862,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ReglasActualizacion dco_decode_reglas_actualizacion(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ReglasActualizacion(
+      distanciaMinimaM: dco_decode_f_64(arr[0]),
+      intervaloMaximoMs: dco_decode_i_64(arr[1]),
+      intervaloMinimoMs: dco_decode_i_64(arr[2]),
+    );
+  }
+
+  @protected
   TipoEvidencia dco_decode_tipo_evidencia(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return TipoEvidencia.values[raw as int];
@@ -730,6 +938,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PuntoGeo sse_decode_box_autoadd_punto_geo(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_punto_geo(deserializer));
+  }
+
+  @protected
+  ReglasActualizacion sse_decode_box_autoadd_reglas_actualizacion(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_reglas_actualizacion(deserializer));
   }
 
   @protected
@@ -863,6 +1079,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ReglasActualizacion sse_decode_reglas_actualizacion(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_distanciaMinimaM = sse_decode_f_64(deserializer);
+    var var_intervaloMaximoMs = sse_decode_i_64(deserializer);
+    var var_intervaloMinimoMs = sse_decode_i_64(deserializer);
+    return ReglasActualizacion(
+      distanciaMinimaM: var_distanciaMinimaM,
+      intervaloMaximoMs: var_intervaloMaximoMs,
+      intervaloMinimoMs: var_intervaloMinimoMs,
+    );
+  }
+
+  @protected
   TipoEvidencia sse_decode_tipo_evidencia(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -930,6 +1161,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_punto_geo(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_reglas_actualizacion(
+    ReglasActualizacion self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_reglas_actualizacion(self, serializer);
   }
 
   @protected
@@ -1049,6 +1289,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.huellaSha256, serializer);
     sse_encode_u_64(self.tamanoBytes, serializer);
     sse_encode_i_64(self.creadoMs, serializer);
+  }
+
+  @protected
+  void sse_encode_reglas_actualizacion(
+    ReglasActualizacion self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.distanciaMinimaM, serializer);
+    sse_encode_i_64(self.intervaloMaximoMs, serializer);
+    sse_encode_i_64(self.intervaloMinimoMs, serializer);
   }
 
   @protected

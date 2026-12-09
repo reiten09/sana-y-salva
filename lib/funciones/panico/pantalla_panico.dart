@@ -95,6 +95,7 @@ class _PantallaPanicoState extends State<PantallaPanico> {
           ),
         ),
         actions: [
+          const BotonTema(),
           IconButton(
             tooltip: 'Tu nombre',
             icon: const Icon(Icons.person_outline),
