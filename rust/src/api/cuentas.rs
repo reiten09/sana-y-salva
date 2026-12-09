@@ -390,9 +390,15 @@ pub fn crear_cuenta(usuario: String, contrasena: String) -> Result<CuentaNueva> 
         .map_err(|e| anyhow!("no se pudo generar aleatoriedad: {e}"))?;
     let indices = palabras_aleatorias()?;
 
-    let por_contrasena = derivar_contrasena(&usuario, &contrasena)?;
+    // Las dos derivaciones (64 MiB cada una) corren a la vez: crear la
+    // cuenta tarda lo mismo que iniciar sesión.
+    let (por_contrasena, por_palabras) = std::thread::scope(|h| {
+        let palabras = h.spawn(|| derivar_indices(&usuario, &indices));
+        let contrasena = derivar_contrasena(&usuario, &contrasena);
+        (contrasena, palabras.join().map_err(|_| anyhow!("error al derivar la clave")))
+    });
     contrasena.zeroize();
-    let por_palabras = derivar_indices(&usuario, &indices)?;
+    let (por_contrasena, por_palabras) = (por_contrasena?, por_palabras??);
 
     let registro = RegistroCuenta {
         version: VERSION_CUENTA,
@@ -428,13 +434,19 @@ pub fn recuperar_cuenta(
     nueva_contrasena: String,
 ) -> Result<(RegistroCuenta, String)> {
     validar_contrasena(&nueva_contrasena)?;
-    let por_palabras = derivar_desde_palabras(registro.usuario.clone(), palabras)?;
+    // Las dos derivaciones son independientes: corren a la vez.
+    let (por_palabras, nueva) = std::thread::scope(|h| {
+        let usuario = registro.usuario.clone();
+        let nueva = h.spawn(move || derivar_desde_contrasena(usuario, nueva_contrasena));
+        let por_palabras = derivar_desde_palabras(registro.usuario.clone(), palabras);
+        (por_palabras, nueva.join().map_err(|_| anyhow!("error al derivar la clave")))
+    });
+    let (por_palabras, nueva) = (por_palabras?, nueva??);
     let clave_cuenta = Zeroizing::new(abrir_clave_cuenta(
         por_palabras.clave_envoltura,
         registro.usuario.clone(),
         registro.clave_envuelta_palabras.clone(),
     )?);
-    let nueva = derivar_desde_contrasena(registro.usuario.clone(), nueva_contrasena)?;
     let actualizado = RegistroCuenta {
         clave_envuelta_contrasena: envolver_clave_cuenta(
             nueva.clave_envoltura,

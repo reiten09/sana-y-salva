@@ -179,21 +179,35 @@ class RepositorioCuenta extends ChangeNotifier {
     if (nuevaContrasena.length < 8) {
       throw Exception('La contraseña debe tener al menos 8 caracteres.');
     }
-    final p = await derivarDesdePalabras(usuario: usuario, palabras: palabras);
-    // El servidor cuenta los intentos y bloquea tras 5 fallos.
-    final envueltaPalabras = await servidor.verificarPalabras(
-      usuario,
-      p.claveAcceso,
+    // Las dos derivaciones Argon2id son independientes: corren a la vez.
+    final nuevaF = derivarDesdeContrasena(
+      usuario: usuario,
+      contrasena: nuevaContrasena,
     );
+    final Derivada p;
+    try {
+      p = await derivarDesdePalabras(usuario: usuario, palabras: palabras);
+    } catch (_) {
+      nuevaF.ignore();
+      rethrow;
+    }
+    // El servidor cuenta los intentos y bloquea tras 5 fallos.
+    final String envueltaPalabras;
+    try {
+      envueltaPalabras = await servidor.verificarPalabras(
+        usuario,
+        p.claveAcceso,
+      );
+    } catch (_) {
+      nuevaF.ignore();
+      rethrow;
+    }
     final clave = abrirClaveCuenta(
       claveEnvoltura: p.claveEnvoltura,
       usuario: usuario,
       claveEnvuelta: base64Decode(envueltaPalabras),
     );
-    final nueva = await derivarDesdeContrasena(
-      usuario: usuario,
-      contrasena: nuevaContrasena,
-    );
+    final nueva = await nuevaF;
     final envueltaContrasena = envolverClaveCuenta(
       claveEnvoltura: nueva.claveEnvoltura,
       usuario: usuario,
