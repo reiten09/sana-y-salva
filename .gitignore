@@ -46,4 +46,4 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
-test/capturas/salida/
+herramientas/capturas/salida/

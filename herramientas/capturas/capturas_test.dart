@@ -1,8 +1,9 @@
 // Capturas de las pantallas principales, para comparar el diseño.
 //
-// No es una prueba de regresión: genera PNG en test/capturas/salida/.
+// No es una prueba de regresión: genera PNG en herramientas/capturas/salida/.
+// Está fuera de test/ para que `flutter test` no la corra.
 //   cd rust && cargo build
-//   flutter test test/capturas --update-goldens
+//   flutter test herramientas/capturas --update-goldens
 import 'dart:io';
 
 import 'package:flutter/services.dart';
