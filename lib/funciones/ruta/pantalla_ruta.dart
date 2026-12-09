@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../servicios/servicio_alertas.dart';
+import '../../servicios/servicio_permisos.dart';
 import '../../servicios/servicios.dart';
 import '../../src/rust/api/ubicacion.dart';
 import 'controlador_trayecto.dart';
@@ -42,6 +43,35 @@ class _PantallaRutaState extends State<PantallaRuta> {
       _mapa.move(_aLatLng(ultimo), _mapa.camera.zoom);
     } catch (_) {
       // El mapa aún no se ha dibujado.
+    }
+  }
+
+  /// Ubicación (y en Android, notificaciones para seguir con la pantalla
+  /// apagada), explicando para qué sirve cada una.
+  Future<bool> _permisosTrayecto() async {
+    final permisos = Servicios.permisos;
+    if (!await permisos.asegurar(context, PermisoApp.ubicacion)) return false;
+    if (!mounted) return false;
+    // Sin notificaciones el trayecto funciona igual con la app abierta.
+    await permisos.asegurar(context, PermisoApp.notificaciones);
+    return mounted;
+  }
+
+  Future<ResultadoEnvio> _iniciar() async {
+    if (!await _permisosTrayecto()) return ResultadoEnvio.fallo;
+    return ControladorTrayecto.instancia.iniciar();
+  }
+
+  Future<void> _compartirPorWhatsApp() async {
+    final control = ControladorTrayecto.instancia;
+    if (!control.activo && !await _permisosTrayecto()) return;
+    setState(() => _ocupado = true);
+    final error = await control.compartirPorWhatsApp();
+    if (!mounted) return;
+    setState(() => _ocupado = false);
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
     }
   }
 
@@ -158,6 +188,14 @@ class _PantallaRutaState extends State<PantallaRuta> {
                           ),
                         ],
                       ),
+                      if (control.enVivo != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Enlace en vivo activo: se apaga al tocar "Llegué bien".',
+                          textAlign: TextAlign.center,
+                          style: texto.bodySmall,
+                        ),
+                      ],
                       if (!Servicios.alertas.enviaAutomaticamente) ...[
                         const SizedBox(height: 8),
                         Text(
@@ -186,6 +224,12 @@ class _PantallaRutaState extends State<PantallaRuta> {
                         icon: const Icon(Icons.send_outlined),
                         label: const Text('Enviar mi ubicación ahora'),
                       ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: _ocupado ? null : _compartirPorWhatsApp,
+                        icon: const Icon(Icons.chat_outlined),
+                        label: const Text('Compartir por WhatsApp'),
+                      ),
                     ] else ...[
                       Text('¿Vas en camino?', style: texto.headlineSmall),
                       const SizedBox(height: 4),
@@ -198,11 +242,15 @@ class _PantallaRutaState extends State<PantallaRuta> {
                       ),
                       const SizedBox(height: 16),
                       FilledButton.icon(
-                        onPressed: _ocupado
-                            ? null
-                            : () => _ejecutar(control.iniciar),
+                        onPressed: _ocupado ? null : () => _ejecutar(_iniciar),
                         icon: const Icon(Icons.share_location),
                         label: const Text('Compartir mi trayecto'),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: _ocupado ? null : _compartirPorWhatsApp,
+                        icon: const Icon(Icons.chat_outlined),
+                        label: const Text('Compartir por WhatsApp'),
                       ),
                     ],
                   ],

@@ -67,10 +67,20 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Tu ubicación se incluye en la alerta SOS que reciben tus contactos de confianza.</string>
+	<string>Tu ubicación se incluye en la alerta SOS y en el trayecto que compartes con tus contactos de confianza.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Para que tus contactos sigan viendo tu trayecto aunque bloquees el teléfono.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Para grabar audio como evidencia cuando tú lo pidas.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>audio</string>
+	</array>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>sms</string>
+		<string>whatsapp</string>
 	</array>
 </dict>
 </plist>

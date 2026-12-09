@@ -5,6 +5,7 @@ import '../funciones/cuenta/pantallas_cuenta.dart';
 import '../funciones/evidencia/pantalla_evidencia.dart';
 import '../funciones/mensajes/pantallas_mensajes.dart';
 import '../funciones/panico/pantalla_panico.dart';
+import '../funciones/permisos/pantalla_permisos.dart';
 import '../funciones/ruta/pantalla_ruta.dart';
 import 'tema.dart';
 
@@ -36,6 +37,15 @@ class Inicio extends StatefulWidget {
 }
 
 class _InicioState extends State<Inicio> {
+  @override
+  void initState() {
+    super.initState();
+    // La primera vez, pide los permisos con calma (no en plena emergencia).
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => PantallaPermisos.mostrarSiHaceFalta(context),
+    );
+  }
+
   int _indice = 0;
 
   /// Cambia cada vez que se vuelve a la pestaña Pánico, para que esa

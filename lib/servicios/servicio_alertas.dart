@@ -20,6 +20,20 @@ enum ResultadoEnvio {
   fallo,
 }
 
+/// Abre WhatsApp con un mensaje escrito; la usuaria elige a quién mandarlo.
+Future<bool> abrirWhatsApp(String mensaje) async {
+  final texto = Uri.encodeComponent(mensaje);
+  // Primero la app; si no está instalada, wa.me abre WhatsApp Web o la tienda.
+  final app = Uri.parse('whatsapp://send?text=$texto');
+  if (await canLaunchUrl(app)) {
+    return launchUrl(app, mode: LaunchMode.externalApplication);
+  }
+  return launchUrl(
+    Uri.parse('https://wa.me/?text=$texto'),
+    mode: LaunchMode.externalApplication,
+  );
+}
+
 abstract class ServicioAlertas {
   /// Indica si los mensajes salen sin que la usuaria toque "Enviar".
   bool get enviaAutomaticamente;

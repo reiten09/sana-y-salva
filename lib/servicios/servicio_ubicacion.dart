@@ -107,6 +107,17 @@ class ServicioUbicacionGps implements ServicioUbicacion {
           accuracy: precision,
           distanceFilter: filtroMetros,
           intervalDuration: const Duration(seconds: 10),
+          // Servicio en primer plano: el trayecto sigue con la pantalla
+          // apagada y Android muestra esta notificación mientras dure.
+          foregroundNotificationConfig: const ForegroundNotificationConfig(
+            notificationTitle: 'Compartiendo tu trayecto',
+            notificationText:
+                'Sana y Salva envía tu ubicación a tus contactos hasta que '
+                'toques "Llegué bien".',
+            notificationChannelName: 'Trayecto compartido',
+            enableWakeLock: true,
+            setOngoing: true,
+          ),
         );
       case TargetPlatform.iOS:
         return AppleSettings(
@@ -117,6 +128,9 @@ class ServicioUbicacionGps implements ServicioUbicacion {
           activityType: ActivityType.otherNavigation,
           // No pausar: si la persona se detiene, el seguimiento debe seguir.
           pauseLocationUpdatesAutomatically: false,
+          // Sigue con el teléfono bloqueado; iOS muestra el indicador azul.
+          allowBackgroundLocationUpdates: true,
+          showBackgroundLocationIndicator: true,
         );
       default:
         return const LocationSettings(
