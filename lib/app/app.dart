@@ -5,6 +5,7 @@ import '../funciones/cuenta/pantallas_cuenta.dart';
 import '../funciones/evidencia/pantalla_evidencia.dart';
 import '../funciones/mensajes/pantallas_mensajes.dart';
 import '../funciones/panico/pantalla_panico.dart';
+import '../funciones/patrones/capa_cuenta_atras.dart';
 import '../funciones/permisos/pantalla_permisos.dart';
 import '../funciones/ruta/pantalla_ruta.dart';
 import 'tema.dart';
@@ -22,7 +23,11 @@ class AppSegura extends StatelessWidget {
         theme: crearTema(Brightness.light),
         darkTheme: crearTema(Brightness.dark),
         themeMode: tema.modo,
+        // Los enlaces sanaysalva://app/sos los atiende ControladorPatrones;
+        // la app siempre parte en la pantalla principal.
+        initialRoute: '/',
         home: const PuertaCuenta(child: Inicio()),
+        builder: (context, child) => CapaCuentaAtras(child: child!),
       ),
     );
   }
