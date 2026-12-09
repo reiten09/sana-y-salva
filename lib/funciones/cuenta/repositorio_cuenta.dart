@@ -77,6 +77,7 @@ class RepositorioCuenta extends ChangeNotifier {
     sesionServidorRestaurada = servidor != null && json != null
         ? servidor.restaurarSesion(json)
         : Future.value(false);
+    _sesionServidor = sesionServidorRestaurada;
   }
 
   /// Cierra la sesión y la olvida: la próxima vez se pide la contraseña.
