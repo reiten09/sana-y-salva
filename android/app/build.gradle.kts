@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "cl.sanaysalva.app"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android exige compilar con Android 37.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
