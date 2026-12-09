@@ -1,4 +1,4 @@
-package cl.reiten.app_segura
+package cl.sanaysalva.app
 
 import io.flutter.embedding.android.FlutterActivity
 
