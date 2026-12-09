@@ -36,10 +36,15 @@ class ServidorSupabase implements ServidorCuentas {
     : _cliente = SupabaseClient(
         urlSupabase,
         llavePublicableSupabase,
-        authOptions: const AuthClientOptions(autoRefreshToken: false),
+        // La mensajería mantiene la sesión abierta (y el canal en tiempo
+        // real), así que el token se renueva solo.
+        authOptions: const AuthClientOptions(autoRefreshToken: true),
       );
 
   final SupabaseClient _cliente;
+
+  /// Cliente con la sesión de la usuaria (para la mensajería).
+  SupabaseClient get cliente => _cliente;
 
   /// Supabase Auth exige un correo: se usa uno que nunca recibe nada.
   static String correo(String usuario) =>

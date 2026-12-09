@@ -30,6 +30,7 @@ class RepositorioCuenta extends ChangeNotifier {
   Uint8List? _claveCuenta;
   int _fallos = 0;
   DateTime? _bloqueadaHasta;
+  Future<bool>? _sesionServidor;
 
   ServidorCuentas? get _servidor => Servicios.cuentas;
 
@@ -63,6 +64,7 @@ class RepositorioCuenta extends ChangeNotifier {
       await servidor.crear(aFila(nueva.registro), nueva.claveAcceso);
       await servidor.iniciarSesion(nueva.registro.usuario, nueva.claveAcceso);
     }
+    _sesionServidor = Future.value(servidor != null);
     await _guardar(nueva.registro);
     _claveCuenta = nueva.claveCuenta;
     // No se notifica todavía: la pantalla debe mostrar las palabras primero.
@@ -116,7 +118,11 @@ class RepositorioCuenta extends ChangeNotifier {
     // Con la cuenta local, la sesión del servidor es opcional: si no hay
     // conexión, la app igual funciona.
     if (local != null && servidor != null) {
-      servidor.iniciarSesion(nombre, d.claveAcceso).ignore();
+      _sesionServidor = servidor
+          .iniciarSesion(nombre, d.claveAcceso)
+          .then((_) => true, onError: (_) => false);
+    } else {
+      _sesionServidor = Future.value(servidor != null);
     }
   }
 
@@ -204,8 +210,14 @@ class RepositorioCuenta extends ChangeNotifier {
     await Servicios.almacen.escribir(_clave, 'null');
   }
 
+  /// Termina cuando la sesión del servidor está abierta (`true`) o falló
+  /// (`false`, por ejemplo sin conexión). La mensajería la necesita.
+  Future<bool> esperarSesionServidor() =>
+      _sesionServidor ?? Future.value(false);
+
   void cerrarSesion() {
     _claveCuenta = null;
+    _sesionServidor = null;
     notifyListeners();
   }
 

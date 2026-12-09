@@ -11,6 +11,7 @@ import 'api/contactos.dart';
 import 'api/cuentas.dart';
 import 'api/evidencia.dart';
 import 'api/inicio.dart';
+import 'api/mensajeria.dart';
 import 'api/ruta.dart';
 import 'api/sos.dart';
 import 'api/ubicacion.dart';
@@ -71,6 +72,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64 dco_decode_i_64(dynamic raw);
+
+  @protected
+  Identidad dco_decode_identidad(dynamic raw);
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
@@ -169,6 +173,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+
+  @protected
+  Identidad sse_decode_identidad(SseDeserializer deserializer);
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
@@ -283,6 +290,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_identidad(Identidad self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
