@@ -10,7 +10,8 @@ nombre real.
 | Parte | Archivo |
 |---|---|
 | Criptografía (Argon2id, palabras, claves) | `rust/src/api/cuentas.rs` |
-| Lista de 2048 palabras | `rust/src/api/palabras_es.txt` (BIP39 español, SHA-256 del original `46846a5a…48c0b`) |
+| Lista de 2048 palabras | `rust/src/api/palabras_es.txt`: BIP39 en español (original con SHA-256 `46846a5a…48c0b`) sin 162 palabras ofensivas o dolorosas |
+| Palabras reemplazadas (solo se aceptan, nunca se muestran) | `rust/src/api/palabras_es_reemplazadas.txt` |
 | Estado de la cuenta en la app | `lib/funciones/cuenta/repositorio_cuenta.dart` |
 | Pantallas (crear, palabras, entrar, recuperar) | `lib/funciones/cuenta/pantallas_cuenta.dart` |
 | Base de datos Supabase | `supabase/migrations/20261209000000_cuentas.sql` |
@@ -102,3 +103,17 @@ persona en la barra superior) tiene **Cerrar sesión**, que borra ambas.
 
 Compromiso: quien tenga el teléfono desbloqueado puede abrir la app. Más
 adelante se puede pedir huella o PIN al abrirla.
+
+## Palabras ofensivas quitadas
+
+Se revisaron las 2048 palabras y se reemplazaron 162 que podían ofender o
+doler (violencia, abuso, temas sexuales, insultos, críticas al cuerpo,
+enfermedad, muerte, drogas, delitos), por ejemplo *aborto*, *acoso* o
+*gordo*. Cada una se cambió por una palabra neutra en **el mismo lugar**
+(flores, frutas, naturaleza, objetos), así que siguen siendo 2048 palabras y
+66 bits. Las nuevas cumplen la regla de BIP39: las 4 primeras letras no se
+repiten.
+
+Las cuentas creadas antes no se ven afectadas: lo que se deriva con Argon2id
+son las posiciones de las palabras, no el texto, y las palabras antiguas se
+siguen aceptando al recuperar (valen lo mismo que la nueva en su lugar).

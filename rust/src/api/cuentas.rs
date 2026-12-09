@@ -48,7 +48,13 @@ const LARGO_NONCE: usize = 12;
 const MIN_CONTRASENA: usize = 8;
 const MAX_CONTRASENA: usize = 256;
 
+/// Lista BIP39 en español, sin palabras ofensivas o dolorosas: 162 se
+/// reemplazaron por palabras neutras en el mismo lugar (mismo índice), así
+/// que la seguridad (2048 palabras, 66 bits) no cambia.
 const LISTA_PALABRAS: &str = include_str!("palabras_es.txt");
+/// Las palabras originales que se reemplazaron. Se aceptan al recuperar
+/// (las cuentas creadas antes las tienen), pero nunca se muestran.
+const PALABRAS_REEMPLAZADAS: &str = include_str!("palabras_es_reemplazadas.txt");
 
 /// Lo que se guarda de la cuenta (en el teléfono y, con Supabase, en la
 /// tabla `cuentas`). Nada de esto identifica a la usuaria fuera de la app.
@@ -147,14 +153,30 @@ fn normalizar_palabra(palabra: &str) -> String {
         .collect()
 }
 
+fn reemplazadas() -> impl Iterator<Item = (u16, &'static str)> {
+    PALABRAS_REEMPLAZADAS
+        .lines()
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .filter_map(|l| {
+            let (i, p) = l.split_once(' ')?;
+            Some((i.parse().ok()?, p))
+        })
+}
+
 fn indice_palabra(palabra: &str) -> Option<u16> {
-    static INDICE: OnceLock<HashMap<&'static str, u16>> = OnceLock::new();
+    static INDICE: OnceLock<HashMap<String, u16>> = OnceLock::new();
     INDICE
         .get_or_init(|| {
-            lista_normalizada()
-                .iter()
-                .enumerate()
-                .map(|(i, p)| (p.as_str(), i as u16))
+            // Primero las antiguas: si alguna chocara con una actual, gana
+            // la actual (la prueba `reemplazos_sin_choques` lo impide).
+            reemplazadas()
+                .map(|(i, p)| (normalizar_palabra(p), i))
+                .chain(
+                    lista_normalizada()
+                        .iter()
+                        .enumerate()
+                        .map(|(i, p)| (p.clone(), i as u16)),
+                )
                 .collect()
         })
         .get(normalizar_palabra(palabra).as_str())
@@ -458,6 +480,64 @@ mod tests {
         for (i, p) in lista().iter().enumerate() {
             assert_eq!(indice_palabra(p), Some(i as u16));
         }
+    }
+
+    #[test]
+    fn reemplazos_sin_choques() {
+        let actuales: std::collections::HashSet<_> = lista_normalizada().iter().collect();
+        let r: Vec<_> = reemplazadas().collect();
+        assert_eq!(r.len(), 162);
+        for (i, vieja) in r {
+            let v = normalizar_palabra(vieja);
+            assert!(!actuales.contains(&v), "{vieja} sigue en la lista");
+            // La palabra vieja vale lo mismo que la nueva en su lugar.
+            assert_eq!(indice_palabra(vieja), Some(i));
+            assert_ne!(lista()[i as usize], vieja);
+        }
+        // Prefijos de 4 letras únicos, como en BIP39.
+        let pref: std::collections::HashSet<_> = lista_normalizada()
+            .iter()
+            .map(|p| p.chars().take(4).collect::<String>())
+            .collect();
+        assert_eq!(pref.len(), 2048);
+    }
+
+    #[test]
+    fn no_se_generan_ni_sugieren_palabras_quitadas() {
+        for p in [
+            "aborto",
+            "acoso",
+            "abuso",
+            "violación",
+            "muerte",
+            "gordo",
+            "sexo",
+        ] {
+            assert!(!lista().contains(&p), "{p}");
+            assert!(sugerir_palabras(p.into()).iter().all(|s| s != p));
+        }
+        assert!(!lista().contains(&"aborto"));
+        assert_eq!(sugerir_palabras("abor".into()), Vec::<String>::new());
+    }
+
+    #[test]
+    fn cuentas_antiguas_se_recuperan_con_palabras_viejas() {
+        // Frase creada con la lista original: aborto=6, acoso=23, ábaco=0.
+        let viejas: Vec<String> = ["aborto", "acoso", "ábaco", "muerte", "sexo", "zurdo"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let idx = indices_desde_palabras(&viejas).unwrap();
+        let nuevas: Vec<String> = idx
+            .iter()
+            .map(|&i| lista()[i as usize].to_string())
+            .collect();
+        assert_eq!(indices_desde_palabras(&nuevas).unwrap(), idx);
+        assert_eq!(idx[0], 6);
+        assert_eq!(idx[1], 23);
+        let a = derivar_desde_palabras("ana".into(), viejas).unwrap();
+        let b = derivar_desde_palabras("ana".into(), nuevas).unwrap();
+        assert_eq!(a.clave_acceso, b.clave_acceso);
     }
 
     #[test]
