@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../servicios/servicios.dart';
 import '../../servicios/servidor_cuentas.dart';
 import '../../src/rust/api/cuentas.dart';
+import 'sesion_guardada.dart';
 
 /// Cuenta de la usuaria: solo usuario y contraseña, sin correo.
 ///
@@ -19,7 +20,14 @@ class RepositorioCuenta extends ChangeNotifier {
   RepositorioCuenta._();
   static final instancia = RepositorioCuenta._();
 
+  /// Una instancia nueva, como si la app se abriera de nuevo (para pruebas).
+  @visibleForTesting
+  factory RepositorioCuenta.paraPruebas() => RepositorioCuenta._();
+
   static const _clave = 'cuenta.registro';
+
+  /// Dónde se recuerda la sesión. Las pruebas usan [AlmacenSesionEnMemoria].
+  static AlmacenSesion sesion = AlmacenSesionSeguro();
 
   /// Tras este número de intentos fallidos seguidos se espera [_espera].
   static const _maxIntentos = 5;
@@ -47,8 +55,34 @@ class RepositorioCuenta extends ChangeNotifier {
     final json = await Servicios.almacen.leer(_clave);
     final fila = json == null ? null : jsonDecode(json);
     if (fila is Map<String, dynamic>) _registro = desdeFila(fila);
+    await _restaurarSesion();
     _cargada = true;
     notifyListeners();
+  }
+
+  /// Sesión restaurada del servidor: `true` si quedó abierta.
+  Future<bool>? sesionServidorRestaurada;
+
+  /// Abre la sesión guardada sin pedir la contraseña.
+  Future<void> _restaurarSesion() async {
+    final servidor = _servidor;
+    servidor?.cambiosSesion.listen(sesion.guardarServidor);
+    if (_registro == null) return;
+    final clave = await sesion.leerClave();
+    if (clave == null || clave.length != 32) return;
+    _claveCuenta = clave;
+    final json = await sesion.leerServidor();
+    // No se espera: sin conexión la app abre igual.
+    sesionServidorRestaurada = servidor != null && json != null
+        ? servidor.restaurarSesion(json)
+        : Future.value(false);
+  }
+
+  /// Cierra la sesión y la olvida: la próxima vez se pide la contraseña.
+  Future<void> salir() async {
+    await sesion.borrar();
+    await _servidor?.cerrarSesionServidor();
+    cerrarSesion();
   }
 
   /// Crea la cuenta y devuelve las 6 palabras para mostrarlas una sola vez.
@@ -65,6 +99,7 @@ class RepositorioCuenta extends ChangeNotifier {
     }
     await _guardar(nueva.registro);
     _claveCuenta = nueva.claveCuenta;
+    await sesion.guardarClave(nueva.claveCuenta);
     // No se notifica todavía: la pantalla debe mostrar las palabras primero.
     return nueva.palabras;
   }
@@ -110,6 +145,7 @@ class RepositorioCuenta extends ChangeNotifier {
     }
     if (local == null) await _guardar(registro);
     _claveCuenta = clave;
+    await sesion.guardarClave(clave);
     _fallos = 0;
     notifyListeners();
 

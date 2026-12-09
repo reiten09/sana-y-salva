@@ -5,6 +5,7 @@ import '../../servicios/servicio_alertas.dart';
 import '../../servicios/servicios.dart';
 import '../../src/rust/api/sos.dart';
 import '../contactos/repositorio_contactos.dart';
+import '../cuenta/boton_cuenta.dart';
 import '../perfil/repositorio_perfil.dart';
 
 /// Botón de pánico: mantener presionado para enviar la alerta con la
@@ -96,6 +97,7 @@ class _PantallaPanicoState extends State<PantallaPanico> {
         ),
         actions: [
           const BotonTema(),
+          const BotonCuenta(),
           IconButton(
             tooltip: 'Tu nombre',
             icon: const Icon(Icons.person_outline),
