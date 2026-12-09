@@ -17,7 +17,7 @@ class AppSegura extends StatelessWidget {
     return ListenableBuilder(
       listenable: tema,
       builder: (context, _) => MaterialApp(
-        title: 'App Segura',
+        title: 'Sana y Salva',
         theme: crearTema(Brightness.light),
         darkTheme: crearTema(Brightness.dark),
         themeMode: tema.modo,

@@ -1,4 +1,4 @@
-# App Segura
+# Sana y Salva
 
 App de seguridad personal para mujeres, para **iOS y Android**.
 
@@ -132,8 +132,9 @@ flutter test integration_test  # en dispositivo, llama a Rust de verdad
 > requiere declarar el uso en la consola de Play. Si no se aprueba, la app
 > abre la app de mensajes igual que en iOS.
 
-Los nombres de la app (`app_segura`) y del paquete (`cl.reiten.app_segura`)
-son provisionales.
+La app se llama **Sana y Salva** (identificador `cl.sanaysalva.app`). El
+nombre interno del proyecto Dart sigue siendo `app_segura`. El ícono
+(corazón con curita) es provisional.
 
 ### Cómo funciona compartir trayecto
 

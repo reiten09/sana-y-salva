@@ -89,7 +89,7 @@ class _PantallaRutaState extends State<PantallaRuta> {
                     TileLayer(
                       urlTemplate:
                           'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'cl.reiten.app_segura',
+                      userAgentPackageName: 'cl.sanaysalva.app',
                     ),
                     if (puntos.length > 1)
                       PolylineLayer(
