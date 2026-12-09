@@ -24,6 +24,19 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>cl.sanaysalva.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>sanaysalva</string>
+			</array>
+		</dict>
+	</array>
+	<key>FlutterDeepLinkingEnabled</key>
+	<true/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
@@ -67,10 +80,23 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Tu ubicación se incluye en la alerta SOS que reciben tus contactos de confianza.</string>
+	<string>Tu ubicación se incluye en la alerta SOS y en el trayecto que compartes con tus contactos de confianza.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Para que tus contactos sigan viendo tu trayecto aunque bloquees el teléfono.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Para que elijas a tus contactos de confianza desde tu agenda. Solo se guardan los que selecciones.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Para grabar audio como evidencia cuando tú lo pidas.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>audio</string>
+		<string>remote-notification</string>
+	</array>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>sms</string>
+		<string>whatsapp</string>
 	</array>
 </dict>
 </plist>

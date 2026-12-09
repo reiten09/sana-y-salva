@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../servicios/servicio_alertas.dart';
+import '../../servicios/servicio_permisos.dart';
 import '../../servicios/servicios.dart';
 import '../../src/rust/api/ubicacion.dart';
 import 'controlador_trayecto.dart';
@@ -45,6 +46,35 @@ class _PantallaRutaState extends State<PantallaRuta> {
     }
   }
 
+  /// Ubicación (y en Android, notificaciones para seguir con la pantalla
+  /// apagada), explicando para qué sirve cada una.
+  Future<bool> _permisosTrayecto() async {
+    final permisos = Servicios.permisos;
+    if (!await permisos.asegurar(context, PermisoApp.ubicacion)) return false;
+    if (!mounted) return false;
+    // Sin notificaciones el trayecto funciona igual con la app abierta.
+    await permisos.asegurar(context, PermisoApp.notificaciones);
+    return mounted;
+  }
+
+  Future<ResultadoEnvio> _iniciar() async {
+    if (!await _permisosTrayecto()) return ResultadoEnvio.fallo;
+    return ControladorTrayecto.instancia.iniciar();
+  }
+
+  Future<void> _compartirPorWhatsApp() async {
+    final control = ControladorTrayecto.instancia;
+    if (!control.activo && !await _permisosTrayecto()) return;
+    setState(() => _ocupado = true);
+    final error = await control.compartirPorWhatsApp();
+    if (!mounted) return;
+    setState(() => _ocupado = false);
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+    }
+  }
+
   Future<void> _ejecutar(Future<ResultadoEnvio> Function() accion) async {
     setState(() => _ocupado = true);
     final r = await accion();
@@ -66,6 +96,7 @@ class _PantallaRutaState extends State<PantallaRuta> {
   Widget build(BuildContext context) {
     final control = ControladorTrayecto.instancia;
     final colores = Theme.of(context).colorScheme;
+    final texto = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Compartir trayecto')),
       body: ListenableBuilder(
@@ -87,8 +118,10 @@ class _PantallaRutaState extends State<PantallaRuta> {
                   ),
                   children: [
                     TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      // Mapa de Esri (World Street Map), con atribución.
+                      // OpenStreetMap y CARTO no lo permiten sin clave.
+                      urlTemplate: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+                      maxNativeZoom: 19,
                       userAgentPackageName: 'cl.sanaysalva.app',
                     ),
                     if (puntos.length > 1)
@@ -115,57 +148,147 @@ class _PantallaRutaState extends State<PantallaRuta> {
                         ],
                       ),
                     SimpleAttributionLayer(
-                      builder: (_) => const Text('© OpenStreetMap'),
+                      builder: (_) =>
+                          const Text('Tiles © Esri · © OpenStreetMap'),
                     ),
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(16),
+              Container(
+                decoration: BoxDecoration(
+                  color: colores.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(28),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 16,
+                      offset: const Offset(0, -4),
+                    ),
+                  ],
+                ),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (control.activo) ...[
-                      Text(
-                        'Recorrido: ${(control.distanciaM / 1000).toStringAsFixed(2)} km'
-                        ' · Avisos: ${control.avisosEnviados}',
-                        textAlign: TextAlign.center,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _Dato(
+                              valor: (control.distanciaM / 1000)
+                                  .toStringAsFixed(2),
+                              unidad: 'km recorridos',
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _Dato(
+                              valor: '${control.avisosEnviados}',
+                              unidad: 'avisos enviados',
+                            ),
+                          ),
+                        ],
                       ),
-                      if (!Servicios.alertas.enviaAutomaticamente)
-                        const Text(
-                          'En iPhone, envía tu ubicación con el botón cuando quieras.',
+                      if (control.enVivo != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Enlace en vivo activo: se apaga al tocar "Llegué bien".',
                           textAlign: TextAlign.center,
+                          style: texto.bodySmall,
                         ),
-                      const SizedBox(height: 8),
+                      ],
+                      if (!Servicios.alertas.enviaAutomaticamente) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Envía tu ubicación por SMS con el botón cuando quieras.',
+                          textAlign: TextAlign.center,
+                          style: texto.bodySmall,
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: colores.tertiary,
+                          foregroundColor: colores.onTertiary,
+                        ),
+                        onPressed: _ocupado
+                            ? null
+                            : () => _ejecutar(control.terminar),
+                        icon: const Icon(Icons.check_circle_outline),
+                        label: const Text('Llegué bien'),
+                      ),
+                      const SizedBox(height: 10),
                       OutlinedButton.icon(
                         onPressed: _ocupado
                             ? null
                             : () => _ejecutar(control.enviarAhora),
-                        icon: const Icon(Icons.send),
+                        icon: const Icon(Icons.send_outlined),
                         label: const Text('Enviar mi ubicación ahora'),
                       ),
-                      const SizedBox(height: 8),
-                      FilledButton.icon(
-                        onPressed: _ocupado
-                            ? null
-                            : () => _ejecutar(control.terminar),
-                        icon: const Icon(Icons.check_circle),
-                        label: const Text('Llegué bien'),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: _ocupado ? null : _compartirPorWhatsApp,
+                        icon: const Icon(Icons.chat_outlined),
+                        label: const Text('Compartir por WhatsApp'),
                       ),
-                    ] else
+                    ] else ...[
+                      Text('¿Vas en camino?', style: texto.headlineSmall),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Tus contactos verán tu recorrido hasta que avises '
+                        'que llegaste bien.',
+                        style: texto.bodyMedium!.copyWith(
+                          color: colores.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       FilledButton.icon(
-                        onPressed: _ocupado
-                            ? null
-                            : () => _ejecutar(control.iniciar),
+                        onPressed: _ocupado ? null : () => _ejecutar(_iniciar),
                         icon: const Icon(Icons.share_location),
                         label: const Text('Compartir mi trayecto'),
                       ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: _ocupado ? null : _compartirPorWhatsApp,
+                        icon: const Icon(Icons.chat_outlined),
+                        label: const Text('Compartir por WhatsApp'),
+                      ),
+                    ],
                   ],
                 ),
               ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Un número grande con su unidad, para el resumen del trayecto.
+class _Dato extends StatelessWidget {
+  const _Dato({required this.valor, required this.unidad});
+
+  final String valor;
+  final String unidad;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(valor, style: tema.textTheme.headlineMedium),
+          Text(unidad, style: tema.textTheme.bodySmall),
+        ],
       ),
     );
   }

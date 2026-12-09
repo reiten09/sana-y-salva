@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.0.0+3
 
 environment:
   sdk: ^3.14.2
@@ -45,6 +45,18 @@ dependencies:
   shared_preferences: ^2.5.6
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
+  supabase_flutter: ^2.18.4
+  permission_handler: ^13.1.1
+  record: ^7.2.0
+  path_provider: ^2.1.6
+  flutter_contacts: ^2.6.4
+  share_plus: ^13.3.1
+  local_auth: ^3.0.2
+  package_info_plus: ^10.2.2
+  device_info_plus: ^13.3.0
+  # Notificaciones push (FCM; en iPhone, APNs a través de FCM).
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
 
 dev_dependencies:
   flutter_test:
@@ -64,11 +76,39 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  # Sabor de Android cuando no se pasa --flavor (flutter run, flutter test).
+  # "play" = versión de Google Play, sin SEND_SMS. Ver docs/play_store.md.
+  default-flavor: play
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/branding/play_store_512.png
+
+  # Tipografías del tema, incluidas en el APK (no se descargan de internet).
+  # Licencia SIL Open Font License: ver assets/fuentes/OFL-*.txt
+  fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fuentes/Fraunces-Medium.ttf
+          weight: 500
+        - asset: assets/fuentes/Fraunces-SemiBold.ttf
+          weight: 600
+    - family: Manrope
+      fonts:
+        - asset: assets/fuentes/Manrope-Regular.ttf
+          weight: 400
+        - asset: assets/fuentes/Manrope-Medium.ttf
+          weight: 500
+        - asset: assets/fuentes/Manrope-SemiBold.ttf
+          weight: 600
+        - asset: assets/fuentes/Manrope-Bold.ttf
+          weight: 700
+        - asset: assets/fuentes/Manrope-ExtraBold.ttf
+          weight: 800
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -3,16 +3,44 @@
          agrega sola en debug, así que sin esta línea el APK de release
          no puede conectarse. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Abrir la app con huella o el bloqueo de pantalla (local_auth). -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Ubicación para la alerta SOS y la ruta compartida -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- Envío directo de SMS de emergencia -->
-    <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- Seguir el trayecto con la pantalla apagada: servicio en primer plano
+         con notificación (geolocator lo declara con tipo "location"). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Android 13+: mostrar la notificación del trayecto -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Importar contactos de confianza desde la agenda (solo lectura) -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Grabación de audio como evidencia -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- SEND_SMS NO va aquí: solo en el sabor "sideload"
+         (src/sideload/AndroidManifest.xml). Google Play no lo permite. -->
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <!-- Atajos con botones: vibrar al reconocer un patrón, escuchar el
+         volumen con la pantalla apagada (servicio en primer plano de uso
+         especial) y volver a activarlo al reiniciar el teléfono. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- "Avísame si no llego": alarma exacta para enviar el SOS a la hora
+         aunque el teléfono esté en reposo. En Android 14+ la usuaria la
+         concede en Ajustes (la app la pide desde la pantalla del
+         temporizador). No se usa USE_EXACT_ALARM: Play la reserva a apps de
+         alarma y calendario. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <application
-        android:label="Sana y Salva"
-        android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:label="@string/app_name"
+        android:name=".AplicacionSana"
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/extraccion_datos"
+        android:networkSecurityConfig="@xml/seguridad_red">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -30,11 +58,73 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- El ícono del lanzador lo ponen los activity-alias de abajo
+                 (modo discreto). -->
+            <!-- sanaysalva://app/sos y sanaysalva://app/ruta (rutinas,
+                 atajos). Los lee MainActivity, no el enrutador de Flutter. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="sanaysalva" />
+            </intent-filter>
+        </activity>
+        <!-- Modo discreto: dos entradas del lanzador para la misma
+             pantalla. Solo una está activa a la vez; la app cambia cuál con
+             PackageManager (PuenteSeguridad.cambiarIcono). -->
+        <activity-alias
+            android:name=".LanzadorNormal"
+            android:targetActivity=".MainActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher"
+            android:enabled="true"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".LanzadorCalculadora"
+            android:targetActivity=".MainActivity"
+            android:label="Calculadora"
+            android:icon="@mipmap/ic_calculadora"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
+        <service
+            android:name=".ServicioBotones"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Detecta patrones de los botones de volumen con la pantalla apagada para que la usuaria pida ayuda de emergencia (SOS) sin mirar el teléfono." />
+        </service>
+        <receiver android:name=".ReceptorCancelar" android:exported="false" />
+        <receiver android:name=".ReceptorLlegada" android:exported="false" />
+        <receiver android:name=".ReceptorArranque" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <!-- Notificaciones push (FCM). Los canales los crea AplicacionSana:
+             "mensajes" (mensajes y solicitudes) y "sos" (alertas SOS, con
+             sonido propio). -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="mensajes" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notificacion" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/color_notificacion" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -50,6 +140,18 @@
         <intent>
             <action android:name="android.intent.action.SENDTO" />
             <data android:scheme="sms" />
+        </intent>
+        <!-- Números de ayuda: abrir el marcador -->
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
+        </intent>
+        <!-- Abrir WhatsApp para compartir el trayecto -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
         </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>

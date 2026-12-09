@@ -7,10 +7,12 @@
 //! flutter_rust_bridge_codegen generate
 //! ```
 
-pub mod contactos;
 pub mod cifrado;
+pub mod contactos;
+pub mod cuentas;
 pub mod evidencia;
 pub mod inicio;
+pub mod mensajeria;
 pub mod ruta;
 pub mod sos;
 pub mod ubicacion;

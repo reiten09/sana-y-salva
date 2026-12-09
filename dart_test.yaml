@@ -1,0 +1,4 @@
+# Las mediciones de rendimiento no corren con `flutter test` normal.
+tags:
+  rendimiento:
+    skip: "Ejecutar con: flutter test test/rendimiento --run-skipped"

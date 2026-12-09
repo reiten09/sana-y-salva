@@ -145,5 +145,44 @@ nombre interno del proyecto Dart sigue siendo `app_segura`. El ícono
    En iPhone los avisos se envían con el botón "Enviar mi ubicación ahora".
 3. Al tocar "Llegué bien", tus contactos reciben el aviso de llegada.
 
-El mapa usa OpenStreetMap. Para publicar la app con mucho uso conviene
-cambiar a un proveedor de mapas con clave propia.
+Los mapas (app y página del enlace) usan las teselas World Street Map de
+Esri, con atribución. OpenStreetMap bloquea apps y CARTO ahora exige clave.
+Antes de publicar en las tiendas conviene crear una cuenta gratuita de
+ArcGIS Location Platform (o de otro proveedor) y usar una clave propia.
+
+## Permisos
+
+La primera vez que se entra, la app muestra la pantalla **Permisos** con
+cada uno explicado (también se abre desde el ícono del escudo en Pánico).
+Además se piden en contexto: el micrófono al grabar evidencia, y la
+ubicación y las notificaciones al compartir trayecto. El SOS nunca muestra
+explicaciones: pide directo para no perder tiempo.
+
+| Permiso | Android | iOS | Para qué |
+|---|---|---|---|
+| Ubicación | `ACCESS_FINE/COARSE_LOCATION` | `NSLocationWhenInUseUsageDescription` | SOS y trayecto |
+| Seguir con pantalla apagada | `FOREGROUND_SERVICE(_LOCATION)`, `WAKE_LOCK` | `NSLocationAlwaysAndWhenInUseUsageDescription`, `UIBackgroundModes: location` | Trayecto |
+| Notificaciones | `POST_NOTIFICATIONS` | — | Aviso del trayecto activo |
+| SMS | `SEND_SMS` | — (se abre Mensajes) | SOS |
+| Micrófono | `RECORD_AUDIO` | `NSMicrophoneUsageDescription`, `UIBackgroundModes: audio` | Evidencia |
+| Internet | `INTERNET` | — | Servidor y mapas |
+
+En iOS, `ios/Podfile` activa solo esos permisos en `permission_handler`.
+
+## Trayecto en vivo por WhatsApp
+
+WhatsApp no deja que otras apps usen su "ubicación en tiempo real", así que
+Sana y Salva usa un enlace propio:
+
+1. En **Ruta**, "Compartir por WhatsApp" crea un trayecto en el servidor con
+   un token secreto (192 bits) que vence en 8 horas.
+2. Se abre WhatsApp con el mensaje y el enlace; tú eliges a quién mandarlo.
+3. Mientras te mueves, la app sube tu posición cada 10 s como máximo.
+4. Quien abre el enlace ve el mapa en una página web (`web_trayecto/`) que se
+   actualiza cada 15 s, sin instalar nada.
+5. Al tocar "Llegué bien" (o al vencer), la página dice que llegaste bien y
+   deja de mostrar tu ubicación.
+
+Servidor: `supabase/migrations/20261209050000_trayectos_compartidos.sql`.
+La página se publica con GitHub Pages en `urlPaginaTrayecto`
+(`lib/servicios/config_supabase.dart`).

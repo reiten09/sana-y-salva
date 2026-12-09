@@ -7,9 +7,31 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `huella_de_archivo`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `eq`, `fmt`, `fmt`
 
-/// Calcula la huella de un archivo de evidencia ya grabado.
+/// Registra un archivo de evidencia ya grabado a partir de su ruta.
+Future<RegistroEvidencia> registrarEvidenciaArchivo({
+  required TipoEvidencia tipo,
+  required String ruta,
+  required PlatformInt64 creadoMs,
+}) => RustLib.instance.api.crateApiEvidenciaRegistrarEvidenciaArchivo(
+  tipo: tipo,
+  ruta: ruta,
+  creadoMs: creadoMs,
+);
+
+/// Comprueba que el archivo en `ruta` coincide con la huella registrada.
+Future<bool> verificarEvidenciaArchivo({
+  required String ruta,
+  required String huellaSha256,
+}) => RustLib.instance.api.crateApiEvidenciaVerificarEvidenciaArchivo(
+  ruta: ruta,
+  huellaSha256: huellaSha256,
+);
+
+/// Calcula la huella de un contenido que ya está en memoria (por ejemplo,
+/// una foto pequeña). Para archivos grabados usa [`registrar_evidencia_archivo`].
 Future<RegistroEvidencia> registrarEvidencia({
   required TipoEvidencia tipo,
   required List<int> contenido,
@@ -20,7 +42,7 @@ Future<RegistroEvidencia> registrarEvidencia({
   creadoMs: creadoMs,
 );
 
-/// Comprueba que un archivo coincide con la huella registrada.
+/// Comprueba que un contenido en memoria coincide con la huella registrada.
 Future<bool> verificarEvidencia({
   required List<int> contenido,
   required String huellaSha256,

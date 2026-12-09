@@ -4,15 +4,53 @@ version = "0.1.0"
 edition = "2021"
 
 [lib]
-crate-type = ["cdylib", "staticlib"]
+# "lib" permite usar el crate desde los benchmarks (benches/).
+crate-type = ["cdylib", "staticlib", "lib"]
 
 [dependencies]
 anyhow = "1.0.105"
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
 chacha20poly1305 = "0.11.0"
 flutter_rust_bridge = "=2.13.0"
 getrandom = "0.4"
 hex = "0.4.3"
+hkdf = "0.13"
 sha2 = "0.11.3"
+x25519-dalek = { version = "3", features = ["static_secrets", "zeroize"] }
+zeroize = "1"
+
+[dev-dependencies]
+criterion = { version = "0.5", default-features = false }
+
+[[bench]]
+name = "nucleo"
+harness = false
+
+# Perfil de compilación de la app (cargokit compila con `cargo build --release`).
+[profile.release]
+opt-level = 3
+# Optimiza el núcleo y sus dependencias como un solo programa: código más
+# pequeño y rápido a cambio de compilar más lento.
+lto = "fat"
+codegen-units = 1
+# Quita símbolos de depuración del binario que va en la app.
+strip = true
+# Se mantiene panic = "unwind" a propósito: flutter_rust_bridge convierte un
+# panic en una excepción de Dart. Con "abort" un error inesperado cerraría la
+# app en plena emergencia.
+panic = "unwind"
+
+# Los benchmarks usan el mismo perfil que la app.
+[profile.bench]
+inherits = "release"
+strip = false
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
+
+# Argon2 (cuentas) sin optimizar tarda decenas de segundos en 64 MiB.
+# Se optimiza también en las compilaciones de depuración de la app.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3

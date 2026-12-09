@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<!-- Si cambias el <script> de abajo, recalcula su hash sha256 aquí
+     (o la página dejará de funcionar). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://unpkg.com 'sha256-FJWlR3DyGYd/rJ3WrVpHY/dmL3tMtRnDWrbl7d8QBdI='; style-src https://unpkg.com 'unsafe-inline'; img-src https://server.arcgisonline.com https://unpkg.com data:; connect-src https://woldfwvcgithvzlfsvac.supabase.co; base-uri 'none'; form-action 'none'">
+<!-- El token va después de "#", que el navegador nunca envía; aun así,
+     ninguna petición manda de dónde viene. -->
+<meta name="referrer" content="no-referrer">
+<title>Trayecto en vivo · Sana y Salva</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+  :root { --rosa: #F9D6E0; --rojo: #D62839; --texto: #2b1b22; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--texto); }
+  body { display: flex; flex-direction: column; }
+  header { background: var(--rosa); padding: 12px 16px; }
+  header h1 { margin: 0; font-size: 1.1rem; }
+  header p { margin: 4px 0 0; font-size: .9rem; }
+  #mapa { flex: 1; }
+  .aviso { padding: 32px 16px; text-align: center; font-size: 1.05rem; }
+  .punto { width: 18px; height: 18px; border-radius: 50%; background: var(--rojo); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--rojo); }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo">Trayecto en vivo</h1>
+  <p id="estado">Cargando…</p>
+</header>
+<div id="mapa" hidden></div>
+<div id="mensaje" class="aviso" hidden></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+  // Datos públicos del proyecto (los mismos que usa la app). La llave
+  // publicable no da acceso a nada sin el token del trayecto.
+  const SUPABASE_URL = "https://woldfwvcgithvzlfsvac.supabase.co";
+  const LLAVE = "sb_publishable_Viddq0WHph1jfNGfM5Iq-g_yIQ8Kg5X";
+  const CADA_MS = 15000;
+
+  // El token va después de "#": el navegador no lo manda a ningún servidor
+  // al cargar la página.
+  const token = location.hash.replace(/^#/, "").trim().toLowerCase();
+  const $ = (id) => document.getElementById(id);
+  let mapa, linea, marcador, centrado = false, temporizador;
+
+  function mostrarMensaje(texto) {
+    $("mapa").hidden = true;
+    $("mensaje").hidden = false;
+    $("mensaje").textContent = texto;
+  }
+
+  function hace(segundos) {
+    const s = Math.max(0, Math.round(Date.now() / 1000 - segundos));
+    if (s < 60) return "hace " + s + " s";
+    const m = Math.round(s / 60);
+    if (m < 60) return "hace " + m + " min";
+    return "hace " + Math.round(m / 60) + " h";
+  }
+
+  function dibujar(datos) {
+    const puntos = datos.puntos || [];
+    if (!mapa) {
+      $("mapa").hidden = false;
+      mapa = L.map("mapa");
+      // Mapa de Esri (World Street Map), con atribución. Los servidores de
+      // OpenStreetMap y CARTO ya no permiten este uso sin clave.
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 19,
+        attribution: "Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors",
+      }).addTo(mapa);
+      linea = L.polyline([], { color: "#D62839", weight: 5 }).addTo(mapa);
+      mapa.setView([-33.4489, -70.6693], 13);
+    }
+    if (!puntos.length) {
+      $("estado").textContent = "Esperando la primera ubicación…";
+      return;
+    }
+    const latlngs = puntos.map((p) => [p[0], p[1]]);
+    linea.setLatLngs(latlngs);
+    const ultimo = latlngs[latlngs.length - 1];
+    if (!marcador) {
+      marcador = L.marker(ultimo, {
+        icon: L.divIcon({ className: "", html: '<div class="punto"></div>', iconSize: [18, 18] }),
+      }).addTo(mapa);
+    } else {
+      marcador.setLatLng(ultimo);
+    }
+    if (!centrado) { mapa.setView(ultimo, 16); centrado = true; }
+    else if (!mapa.getBounds().contains(ultimo)) { mapa.panTo(ultimo); }
+    $("estado").textContent = "Última ubicación " + hace(puntos[puntos.length - 1][2]) +
+      " · se actualiza sola";
+  }
+
+  async function consultar() {
+    try {
+      const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/ver_trayecto", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: LLAVE },
+        body: JSON.stringify({ p_token: token }),
+      });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const datos = await r.json();
+      if (datos.nombre) $("titulo").textContent = "Trayecto de " + datos.nombre;
+      switch (datos.estado) {
+        case "activo":
+          dibujar(datos);
+          return true;
+        case "terminado":
+          mostrarMensaje("✅ " + (datos.nombre || "Tu contacto") + " llegó bien. El trayecto terminó.");
+          $("estado").textContent = "Ya no se comparte la ubicación.";
+          return false;
+        case "vencido":
+          mostrarMensaje("Este enlace venció. Ya no se comparte la ubicación.");
+          $("estado").textContent = "";
+          return false;
+        default:
+          mostrarMensaje("Este enlace no existe o está incompleto.");
+          $("estado").textContent = "";
+          return false;
+      }
+    } catch (e) {
+      $("estado").textContent = "Sin conexión. Reintentando…";
+      return true;
+    }
+  }
+
+  async function ciclo() {
+    const seguir = await consultar();
+    if (seguir) temporizador = setTimeout(ciclo, CADA_MS);
+  }
+
+  if (!/^[0-9a-f]{48}$/.test(token)) {
+    mostrarMensaje("Este enlace no existe o está incompleto.");
+    $("estado").textContent = "";
+  } else {
+    ciclo();
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) { clearTimeout(temporizador); ciclo(); }
+    });
+  }
+</script>
+</body>
+</html>

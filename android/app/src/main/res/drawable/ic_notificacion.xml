@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono pequeño de las notificaciones push: el corazón del logo, en una
+     sola tinta (Android lo pinta del color del sistema). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M512,868 C470,830 300,698 236,618 C160,524 150,410 214,330 C282,244 420,244 512,348 C604,244 742,244 810,330 C874,410 864,524 788,618 C724,698 554,830 512,868 Z" />
+</vector>
