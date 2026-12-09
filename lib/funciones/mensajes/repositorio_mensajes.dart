@@ -759,7 +759,7 @@ class RepositorioMensajes extends ChangeNotifier {
 
   Future<void> _enviarSosA(String contacto, String contenido) async {
     final conv = await chatCon(contacto);
-    final fila = await _enviarCifrado(conv, contenido);
+    final fila = await _enviarCifrado(conv, contenido, aviso: 'sos');
     await _mensajeNuevo(fila);
   }
 
@@ -1255,7 +1255,11 @@ class RepositorioMensajes extends ChangeNotifier {
     porUsuaria[yo] = (previa?.$1 ?? 0, nuevo);
     notifyListeners();
     try {
-      final fila = await _enviarCifrado(conv, Reaccion(m.id, nuevo).escribir());
+      final fila = await _enviarCifrado(
+        conv,
+        Reaccion(m.id, nuevo).escribir(),
+        aviso: 'silencioso',
+      );
       _procesar(fila);
       notifyListeners();
     } catch (_) {
@@ -1269,12 +1273,20 @@ class RepositorioMensajes extends ChangeNotifier {
     }
   }
 
+  /// El servidor aún no tiene la columna `aviso` (falta la migración de push).
+  bool _sinColumnaAviso = false;
+
   /// Cifra y guarda en el servidor. Si alguien salió del grupo, primero rota
   /// la clave para que quien salió no pueda leerlo.
+  ///
+  /// `aviso` decide la notificación push de las demás: 'normal', 'sos'
+  /// (urgente, canal y sonido propios) o 'silencioso' (reacciones). Es lo
+  /// único que el servidor sabe del mensaje.
   Future<Map<String, dynamic>> _enviarCifrado(
     String conversacion,
-    String claro,
-  ) async {
+    String claro, {
+    String aviso = 'normal',
+  }) async {
     for (var intento = 0; ; intento++) {
       var c = this.conversacion(conversacion);
       if (c == null) {
@@ -1304,10 +1316,17 @@ class RepositorioMensajes extends ChangeNotifier {
               'conversacion': conversacion,
               'epoca': c.epoca,
               'cifrado': base64Encode(cifrado),
+              // Sin la migración de push la columna no existe: entonces
+              // no se manda (ver abajo) y el mensaje sale igual.
+              if (aviso != 'normal' && !_sinColumnaAviso) 'aviso': aviso,
             })
             .select()
             .single();
       } on PostgrestException catch (e) {
+        if (e.code == 'PGRST204' && e.message.contains('aviso')) {
+          _sinColumnaAviso = true;
+          continue;
+        }
         // RLS rechaza: cambió la época, alguien salió, o hay un bloqueo.
         if (intento >= 1 || e.code != '42501') {
           throw Exception(

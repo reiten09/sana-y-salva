@@ -31,8 +31,9 @@ class DisparadorSos extends ChangeNotifier {
   }
 
   /// Envía la alerta con la ubicación actual. Si ya se está enviando una,
-  /// no hace nada y devuelve `null`.
-  Future<ResultadoEnvio?> activar() async {
+  /// no hace nada y devuelve `null`. [detalle] se agrega al final del
+  /// mensaje (p. ej. "No confirmó su llegada a casa").
+  Future<ResultadoEnvio?> activar({String? detalle}) async {
     if (_enviando) return null;
     _enviando = true;
     _estado = 'Obteniendo tu ubicación…';
@@ -47,11 +48,17 @@ class DisparadorSos extends ChangeNotifier {
         Future.wait([RepositorioContactos.instancia.listo, perfil.listo])
             .catchError((_) => const <void>[]),
       ).wait;
-      final alerta = crearAlertaSos(
+      final base = crearAlertaSos(
         nombreUsuaria: perfil.nombre.isEmpty ? 'Tu contacto' : perfil.nombre,
         ubicacion: ubicacion,
         contactos: RepositorioContactos.instancia.contactos,
       );
+      final alerta = detalle == null || detalle.isEmpty
+          ? base
+          : AlertaSos(
+              mensaje: '${base.mensaje} $detalle',
+              destinatarios: base.destinatarios,
+            );
       // Por la app va en paralelo y nunca frena ni retrasa los SMS. Si no
       // hay conexión, queda en cola y se reintenta sola.
       final porApp = RepositorioMensajes.instancia.enviarAlertaSos(

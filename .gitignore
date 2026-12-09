@@ -53,3 +53,12 @@ key.properties
 *.jks
 *.keystore
 *.aab
+
+# Configuración de Firebase (notificaciones push): se pone a mano en cada
+# computador que compila. Ver docs/notificaciones_push.md.
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+# Llave de la cuenta de servicio de Firebase: va SOLO en los secretos de
+# Supabase. Nunca en el repositorio.
+*firebase-adminsdk*.json
+cuenta_servicio*.json

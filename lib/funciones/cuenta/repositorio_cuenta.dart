@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../servicios/servicio_push.dart';
 import '../../servicios/servicios.dart';
 import '../../servicios/servidor_cuentas.dart';
 import '../../src/rust/api/cuentas.dart';
@@ -182,6 +183,8 @@ class RepositorioCuenta extends ChangeNotifier {
 
   /// Cierra la sesión y la olvida: la próxima vez se pide la contraseña.
   Future<void> salir() async {
+    // Antes de cerrar la sesión del servidor (después ya no se puede).
+    await ServicioPush.instancia.olvidarDispositivo();
     await sesion.borrar();
     await _servidor?.cerrarSesionServidor();
     cerrarSesion();
@@ -217,6 +220,9 @@ class RepositorioCuenta extends ChangeNotifier {
     if (servidor != null) {
       // Sesión nueva: así el servidor también comprueba la contraseña.
       await servidor.iniciarSesion(registro.usuario, d.claveAcceso);
+      // El token de push se borra en cascada con la cuenta; además se
+      // invalida en este teléfono.
+      await ServicioPush.instancia.olvidarDispositivo();
       await servidor.eliminarCuenta();
       await servidor.cerrarSesionServidor();
     }

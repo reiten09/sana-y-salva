@@ -24,3 +24,8 @@ verify_jwt = false
 # dentro de la función, como admin-cuentas.
 [functions.eliminar-cuenta]
 verify_jwt = false
+
+# Solo la llama la base de datos (pg_net), con el secreto compartido
+# x-push-secreto. No recibe tokens de usuarias.
+[functions.enviar-push]
+verify_jwt = false

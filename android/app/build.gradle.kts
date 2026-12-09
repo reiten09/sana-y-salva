@@ -18,6 +18,13 @@ if (hayLlave) {
     FileInputStream(archivoLlave).use { propiedadesLlave.load(it) }
 }
 
+// Notificaciones push: solo si está la configuración de Firebase. Ese
+// archivo no se sube al repositorio (ver docs/notificaciones_push.md); sin
+// él la app compila igual, sin push.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "cl.sanaysalva.app"
     // permission_handler_android exige compilar con Android 37.
