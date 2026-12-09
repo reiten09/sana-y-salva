@@ -62,7 +62,7 @@ hace dos). En el servidor de pruebas, crear la cuenta tomó 0,2 s.
 | Límite de intentos | En la app (se puede saltar con acceso al disco) | En el servidor |
 | Datos personales guardados | Ninguno | Ninguno: usuario, claves cifradas y un hash |
 
-La app ya funciona sin servidor: guarda la cuenta cifrada en el teléfono. El
+La app funciona también sin servidor (si `urlSupabase` está vacía): guarda la cuenta cifrada en el teléfono. El
 registro local tiene la misma forma que la tabla `cuentas`, así que conectar
 Supabase solo cambia dónde se guarda.
 
@@ -88,7 +88,6 @@ Flujos con Supabase:
 
 ## Pendiente
 
-- Conectar la app a Supabase (cliente `supabase_flutter`, URL y llave
-  publicable del proyecto).
+- Probar contra el proyecto Supabase real (guía en `docs/supabase.md`).
 - Botón "Cerrar sesión" y "Cambiar contraseña" en la app.
 - Límite de creación de cuentas por IP en `crear-cuenta`.
