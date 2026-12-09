@@ -70,6 +70,8 @@
 	<string>Tu ubicación se incluye en la alerta SOS y en el trayecto que compartes con tus contactos de confianza.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Para que tus contactos sigan viendo tu trayecto aunque bloquees el teléfono.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Para que elijas a tus contactos de confianza desde tu agenda. Solo se guardan los que selecciones.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Para grabar audio como evidencia cuando tú lo pidas.</string>
 	<key>UIBackgroundModes</key>

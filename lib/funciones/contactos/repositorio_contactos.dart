@@ -77,6 +77,47 @@ class RepositorioContactos extends ChangeNotifier {
     await _guardar();
   }
 
+  /// Teléfonos (E.164) ya guardados, para no duplicar.
+  Set<String> get telefonosGuardados => {
+    for (final c in _contactos) c.telefono,
+  };
+
+  /// Agrega varios contactos de una vez (importados de la agenda). Cada uno
+  /// se valida en Rust; se omiten los inválidos y los repetidos. Devuelve
+  /// cuántos se agregaron. Se guarda una sola vez, cifrado.
+  Future<int> agregarVarios(
+    List<({String nombre, String telefono})> nuevos,
+  ) async {
+    await listo;
+    final yaEstan = telefonosGuardados;
+    var agregados = 0;
+    var semilla = DateTime.now().microsecondsSinceEpoch;
+    for (final n in nuevos) {
+      final ContactoConfianza contacto;
+      try {
+        contacto = validarContacto(
+          contacto: ContactoConfianza(
+            id: (semilla++).toString(),
+            nombre: n.nombre,
+            telefono: n.telefono,
+            avisarEnSos: true,
+            verRuta: true,
+          ),
+        );
+      } catch (_) {
+        continue;
+      }
+      if (!yaEstan.add(contacto.telefono)) continue;
+      _contactos.add(contacto);
+      agregados++;
+    }
+    if (agregados > 0) {
+      notifyListeners();
+      await _guardar();
+    }
+    return agregados;
+  }
+
   Future<void> eliminar(String id) async {
     await listo;
     _contactos.removeWhere((c) => c.id == id);

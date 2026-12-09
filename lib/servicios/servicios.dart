@@ -1,4 +1,5 @@
 import 'almacen_seguro.dart';
+import 'servicio_agenda.dart';
 import 'servicio_alertas.dart';
 import 'servicio_grabacion.dart';
 import 'servicio_permisos.dart';
@@ -16,6 +17,7 @@ class Servicios {
   static ServicioAlertas alertas = ServicioAlertasSms();
   static ServicioGrabacion grabacion = ServicioGrabacionAudio();
   static ServicioPermisos permisos = const ServicioPermisos();
+  static ServicioAgenda agenda = ServicioAgendaTelefono();
   static AlmacenSeguro almacen = AlmacenSeguroCifrado();
 
   /// `null` mientras la app no tenga un proyecto Supabase configurado.

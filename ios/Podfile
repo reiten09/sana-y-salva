@@ -48,6 +48,7 @@ post_install do |installer|
         'PERMISSION_LOCATION_WHENINUSE=1',
         'PERMISSION_MICROPHONE=1',
         'PERMISSION_NOTIFICATIONS=1',
+        'PERMISSION_CONTACTS=1',
       ]
     end
   end
