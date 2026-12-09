@@ -14,3 +14,8 @@ verify_jwt = false
 
 [functions.recuperar-cuenta]
 verify_jwt = false
+
+# Solo administradoras. Revisa el token dentro de la función con
+# auth.getUser (funciona con las llaves nuevas y las antiguas de JWT).
+[functions.admin-cuentas]
+verify_jwt = false

@@ -5,6 +5,7 @@ import 'servicio_alertas.dart';
 import 'servicio_grabacion.dart';
 import 'servicio_permisos.dart';
 import 'servicio_ubicacion.dart';
+import 'servidor_admin.dart';
 import 'servidor_cuentas.dart';
 import 'servidor_evidencia.dart';
 import 'servidor_sugerencias.dart';
@@ -34,6 +35,9 @@ class Servicios {
 
   /// Sugerencias para mejorar la app (solo se pueden enviar, no leer).
   static ServidorSugerencias sugerencias = ServidorSugerenciasSupabase();
+
+  /// Funciones solo para administradoras (el servidor revisa el rol).
+  static ServidorAdmin admin = ServidorAdminSupabase();
 
   /// Versión de la app y modelo del teléfono, para las sugerencias.
   static InfoDispositivo infoDispositivo = InfoDispositivoReal();

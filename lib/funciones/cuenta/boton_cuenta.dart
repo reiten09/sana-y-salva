@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../admin/pantalla_admin.dart';
+import '../admin/repositorio_admin.dart';
 import '../sugerencias/pantalla_sugerencias.dart';
 import 'repositorio_cuenta.dart';
 
@@ -63,8 +65,12 @@ class BotonCuenta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cuenta = RepositorioCuenta.instancia;
+    final admin = RepositorioAdmin.instancia;
     return PopupMenuButton<void>(
       tooltip: 'Tu cuenta',
+      // Vuelve a preguntar al servidor: si le quitaron el rol, la próxima vez
+      // el menú ya no muestra la sección.
+      onOpened: () => admin.comprobar().ignore(),
       icon: const Icon(Icons.account_circle_outlined),
       itemBuilder: (context) => [
         PopupMenuItem<void>(
@@ -88,6 +94,19 @@ class BotonCuenta extends StatelessWidget {
             title: Text('Sugerencias'),
           ),
         ),
+        // Solo se ve con el rol de administradora en el servidor (que
+        // además lo revisa en cada acción).
+        if (admin.esAdmin)
+          PopupMenuItem<void>(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const PantallaAdmin()),
+            ),
+            child: const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.admin_panel_settings_outlined),
+              title: Text('Administración'),
+            ),
+          ),
         PopupMenuItem<void>(
           onTap: () => _cerrarSesion(context),
           child: const ListTile(
