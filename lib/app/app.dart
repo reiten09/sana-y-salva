@@ -10,6 +10,8 @@ import '../funciones/patrones/capa_cuenta_atras.dart';
 import '../funciones/permisos/pantalla_permisos.dart';
 import '../funciones/ruta/pantalla_ruta.dart';
 import '../servicios/servicio_push.dart';
+import '../funciones/seguridad/llamada_falsa.dart';
+import '../funciones/seguridad/modo_discreto.dart';
 import 'tema.dart';
 
 class AppSegura extends StatelessWidget {
@@ -29,7 +31,11 @@ class AppSegura extends StatelessWidget {
         // la app siempre parte en la pantalla principal.
         initialRoute: '/',
         home: const PuertaCuenta(child: Inicio()),
-        builder: (context, child) => CapaCuentaAtras(child: child!),
+        // De abajo hacia arriba: la app, la calculadora del modo discreto,
+        // la llamada falsa y la cuenta atrás del SOS (siempre visible).
+        builder: (context, child) => CapaCuentaAtras(
+          child: CapaLlamadaFalsa(child: CapaDiscreta(child: child!)),
+        ),
       ),
     );
   }

@@ -125,8 +125,14 @@ class ServicioBotones : Service() {
         }
         val aviso = constructor
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Atajos con botones activos")
-            .setContentText("Sana y Salva escucha los botones de volumen.")
+            .setContentTitle(
+                if (PuenteSeguridad.discreto(this)) "Servicio activo"
+                else "Atajos con botones activos"
+            )
+            .setContentText(
+                if (PuenteSeguridad.discreto(this)) "Toca para abrir."
+                else "Sana y Salva escucha los botones de volumen."
+            )
             .setContentIntent(abrir)
             .setOngoing(true)
             .build()

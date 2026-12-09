@@ -36,6 +36,13 @@ class ControladorPatrones extends ChangeNotifier with WidgetsBindingObserver {
   /// Segundos que faltan para ejecutar [pendiente].
   int get restante => _restante;
 
+  String? _motivo;
+  String? _detalle;
+
+  /// Por qué empezó la cuenta atrás, para la tarjeta y la notificación.
+  /// `null` = con los botones del teléfono.
+  String? get motivo => _motivo;
+
   /// Mientras no sea `null` (pantalla de ajustes abierta), los patrones solo
   /// se informan aquí y no envían nada.
   void Function(AccionBoton accion)? modoPrueba;
@@ -72,6 +79,8 @@ class ControladorPatrones extends ChangeNotifier with WidgetsBindingObserver {
       case EnlaceAccion(:final ruta):
         final accion = _accionDeEnlace(ruta);
         if (accion != null) solicitar(accion, desdeEnlace: true);
+      case EventoLlegada():
+        break; // Lo atiende ControladorLlegada.
     }
   }
 
@@ -100,7 +109,16 @@ class ControladorPatrones extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Empieza la cuenta atrás para [accion] (o la ejecuta al tiro si la
   /// cuenta atrás está en 0 y no vino de un enlace).
-  void solicitar(AccionBoton accion, {bool desdeEnlace = false}) {
+  ///
+  /// [segundos] fija la cuenta atrás (p. ej. "Avísame si no llego"), [motivo]
+  /// se muestra en la tarjeta y [detalle] se agrega al mensaje del SOS.
+  void solicitar(
+    AccionBoton accion, {
+    bool desdeEnlace = false,
+    int? segundos,
+    String? motivo,
+    String? detalle,
+  }) {
     final prueba = modoPrueba;
     if (prueba != null) {
       _canal.vibrar('prueba');
@@ -115,19 +133,22 @@ class ControladorPatrones extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
 
-    final segundos =
-        desdeEnlace && _ajustes.cuentaAtras < cuentaAtrasMinimaEnlace
-        ? cuentaAtrasMinimaEnlace
-        : _ajustes.cuentaAtras;
+    final espera =
+        segundos ??
+        (desdeEnlace && _ajustes.cuentaAtras < cuentaAtrasMinimaEnlace
+            ? cuentaAtrasMinimaEnlace
+            : _ajustes.cuentaAtras);
+    _motivo = motivo;
+    _detalle = detalle;
     // Que el teléfono no se duerma durante la cuenta atrás y el envío.
-    _canal.despertar(Duration(seconds: segundos + 60));
+    _canal.despertar(Duration(seconds: espera + 60));
     _canal.vibrar('detectado');
-    if (segundos == 0) {
+    if (espera == 0) {
       _ejecutar(accion);
       return;
     }
     _pendiente = accion;
-    _restante = segundos;
+    _restante = espera;
     notifyListeners();
     _avisarCuenta();
     _reloj = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -150,7 +171,9 @@ class ControladorPatrones extends ChangeNotifier with WidgetsBindingObserver {
       titulo: a == AccionBoton.sos
           ? 'SOS en $_restante s'
           : 'Compartir ruta en $_restante s',
-      texto: 'Se activó con los botones. Toca Cancelar si fue sin querer.',
+      texto: _motivo == null
+          ? 'Se activó con los botones. Toca Cancelar si fue sin querer.'
+          : '$_motivo. Toca Cancelar si estás bien.',
       cancelable: true,
     );
   }
@@ -167,6 +190,7 @@ class ControladorPatrones extends ChangeNotifier with WidgetsBindingObserver {
     _reloj = null;
     _pendiente = null;
     _restante = 0;
+    _motivo = null;
     notifyListeners();
   }
 
@@ -179,10 +203,12 @@ class ControladorPatrones extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _ejecutar(AccionBoton accion) async {
+    final detalle = _detalle;
+    _detalle = null;
     await _canal.quitarAviso();
     switch (accion) {
       case AccionBoton.sos:
-        final r = await DisparadorSos.instancia.activar();
+        final r = await DisparadorSos.instancia.activar(detalle: detalle);
         if (r == null) return;
         await _canal.vibrar(
           r == ResultadoEnvio.fallo ? 'cancelado' : 'enviado',

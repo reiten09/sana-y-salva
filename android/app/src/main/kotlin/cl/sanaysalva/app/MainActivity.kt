@@ -44,6 +44,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         actual = WeakReference(this)
+        PuenteSeguridad.actividad = WeakReference(this)
         aplicarPrivada()
         if (savedInstanceState == null) PuenteBotones.enlace(intent?.data)
     }
@@ -58,6 +59,7 @@ class MainActivity : FlutterFragmentActivity() {
         super.onResume()
         PuenteBotones.actividadVisible = true
         actual = WeakReference(this)
+        PuenteSeguridad.actividad = WeakReference(this)
         aplicarPrivada()
     }
 

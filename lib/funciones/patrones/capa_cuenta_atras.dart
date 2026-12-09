@@ -76,7 +76,9 @@ class _Tarjeta extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Lo activaste con los botones del teléfono.',
+                      control.motivo == null
+                          ? 'Lo activaste con los botones del teléfono.'
+                          : '${control.motivo}.',
                       style: texto.bodyMedium!.copyWith(
                         color: c.onSurfaceVariant,
                       ),
@@ -101,7 +103,11 @@ class _Tarjeta extends StatelessWidget {
                       width: double.infinity,
                       child: OutlinedButton(
                         onPressed: control.cancelar,
-                        child: const Text('Cancelar, fue sin querer'),
+                        child: Text(
+                          control.motivo == null
+                              ? 'Cancelar, fue sin querer'
+                              : 'Cancelar, estoy bien',
+                        ),
                       ),
                     ),
                   ],

@@ -6,6 +6,9 @@ import 'funciones/contactos/repositorio_contactos.dart';
 import 'funciones/patrones/controlador_patrones.dart';
 import 'funciones/perfil/repositorio_perfil.dart';
 import 'servicios/servicio_push.dart';
+import 'funciones/seguridad/controlador_llegada.dart';
+import 'funciones/seguridad/llamada_falsa.dart';
+import 'funciones/seguridad/modo_discreto.dart';
 import 'src/rust/frb_generated.dart';
 
 Future<void> main() async {
@@ -14,7 +17,12 @@ Future<void> main() async {
   await RustLib.init();
   // El tema se lee de SharedPreferences (unos pocos ms) y se espera para que
   // la app no aparezca un instante con el modo equivocado.
-  await ControladorTema.instancia.cargar();
+  // El modo discreto también se espera: si está activo, el primer cuadro
+  // tiene que ser la calculadora, nunca la app.
+  await (
+    ControladorTema.instancia.cargar(),
+    ModoDiscreto.instancia.cargar(),
+  ).wait;
   // Los datos cifrados se cargan en paralelo con el primer cuadro: leer la
   // clave del Keychain/Keystore puede tardar cientos de ms y no hace falta
   // esperarla para mostrar el botón SOS. Las pantallas se actualizan solas al
@@ -26,5 +34,9 @@ Future<void> main() async {
   ControladorPatrones.instancia.iniciar();
   // Notificaciones push (sin Firebase configurado, la app sigue igual).
   ServicioPush.instancia.iniciar();
+  // "Avísame si no llego": si la app se abrió por la alarma (o tras un
+  // reinicio), revisa la hora y envía el SOS o vuelve a poner las alarmas.
+  ControladorLlegada.instancia.iniciar();
+  LlamadaFalsa.instancia.cargar();
   runApp(const AppSegura());
 }
