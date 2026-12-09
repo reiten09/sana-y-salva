@@ -81,7 +81,11 @@ class PantallaAcercaDe extends StatelessWidget {
                   'Sana y Salva es un proyecto de código abierto: todo el '
                   'código de la app y del servidor está publicado en GitHub. '
                   'Cualquier persona puede revisar cómo funciona, comprobar '
-                  'que hace lo que dice, avisar de errores o proponer mejoras.',
+                  'que hace lo que dice, avisar de errores o proponer mejoras.\n\n'
+                  'Se publica con la licencia GPL-3.0: puedes usarla, '
+                  'estudiarla, modificarla y compartirla, siempre que las '
+                  'versiones modificadas también sean libres y de código '
+                  'abierto.',
             ),
             Align(
               alignment: Alignment.centerLeft,

@@ -186,3 +186,9 @@ Sana y Salva usa un enlace propio:
 Servidor: `supabase/migrations/20261209050000_trayectos_compartidos.sql`.
 La página se publica con GitHub Pages en `urlPaginaTrayecto`
 (`lib/servicios/config_supabase.dart`).
+
+## Licencia
+
+Sana y Salva es software libre bajo la [GNU GPL v3.0](LICENSE). Puedes usarlo,
+estudiarlo, modificarlo y compartirlo, siempre que las versiones modificadas
+se publiquen con la misma licencia.
