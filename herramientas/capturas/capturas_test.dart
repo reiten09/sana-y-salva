@@ -1,3 +1,6 @@
+// Vive fuera de test/, así que el analizador no la reconoce como prueba.
+// ignore_for_file: invalid_use_of_visible_for_testing_member
+
 // Capturas de las pantallas principales, para comparar el diseño.
 //
 // No es una prueba de regresión: genera PNG en herramientas/capturas/salida/.
