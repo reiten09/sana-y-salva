@@ -51,6 +51,7 @@ app_segura/
 │       ├── cifrado.rs            # ChaCha20-Poly1305
 │       ├── contactos.rs          # Modelo y validación de teléfonos (+56)
 │       ├── ubicacion.rs          # Distancias, enlaces de mapa, desvíos
+│       ├── ruta.rs               # Cuándo avisar y mensajes del trayecto
 │       ├── sos.rs                # Mensaje y destinatarios de la alerta
 │       ├── evidencia.rs          # Huella SHA-256 de los archivos
 │       └── inicio.rs             # Inicialización
@@ -112,7 +113,8 @@ flutter test integration_test  # en dispositivo, llama a Rust de verdad
 | Envío de alertas SOS por SMS | `another_telephony` (Android), `url_launcher` (iOS) | **Listo** |
 | Ubicación GPS en la alerta | `geolocator` | **Listo** |
 | Contactos y nombre guardados cifrados | `flutter_secure_storage`, `shared_preferences` + `cifrado.rs` | **Listo** |
-| Compartir ruta en tiempo real | `geolocator`, `flutter_map` | Pendiente |
+| Compartir trayecto por SMS con mapa | `geolocator`, `flutter_map` + `ruta.rs` | **Listo** |
+| Modo oscuro (según el sistema o manual) | — | **Listo** |
 | Grabación de evidencia | `record`, `camera` | Simulado |
 | Botón de pánico en segundo plano | `flutter_background_service`, `flutter_local_notifications` | Pendiente |
 
@@ -132,3 +134,15 @@ flutter test integration_test  # en dispositivo, llama a Rust de verdad
 
 Los nombres de la app (`app_segura`) y del paquete (`cl.reiten.app_segura`)
 son provisionales.
+
+### Cómo funciona compartir trayecto
+
+1. En la pestaña **Ruta**, toca "Compartir mi trayecto": tus contactos con
+   "ver ruta" reciben un SMS con tu ubicación.
+2. Mientras te mueves, el núcleo Rust decide cuándo enviar otro aviso: si
+   avanzaste 500 m o pasaron 10 minutos, nunca más de uno cada 2 minutos.
+   En iPhone los avisos se envían con el botón "Enviar mi ubicación ahora".
+3. Al tocar "Llegué bien", tus contactos reciben el aviso de llegada.
+
+El mapa usa OpenStreetMap. Para publicar la app con mucho uso conviene
+cambiar a un proveedor de mapas con clave propia.

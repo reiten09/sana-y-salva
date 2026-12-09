@@ -10,6 +10,7 @@ import 'api/cifrado.dart';
 import 'api/contactos.dart';
 import 'api/evidencia.dart';
 import 'api/inicio.dart';
+import 'api/ruta.dart';
 import 'api/sos.dart';
 import 'api/ubicacion.dart';
 
@@ -45,6 +46,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PuntoGeo dco_decode_box_autoadd_punto_geo(dynamic raw);
+
+  @protected
+  ReglasActualizacion dco_decode_box_autoadd_reglas_actualizacion(dynamic raw);
 
   @protected
   ContactoConfianza dco_decode_contacto_confianza(dynamic raw);
@@ -83,6 +87,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RegistroEvidencia dco_decode_registro_evidencia(dynamic raw);
 
   @protected
+  ReglasActualizacion dco_decode_reglas_actualizacion(dynamic raw);
+
+  @protected
   TipoEvidencia dco_decode_tipo_evidencia(dynamic raw);
 
   @protected
@@ -113,6 +120,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PuntoGeo sse_decode_box_autoadd_punto_geo(SseDeserializer deserializer);
+
+  @protected
+  ReglasActualizacion sse_decode_box_autoadd_reglas_actualizacion(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ContactoConfianza sse_decode_contacto_confianza(SseDeserializer deserializer);
@@ -153,6 +165,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RegistroEvidencia sse_decode_registro_evidencia(SseDeserializer deserializer);
 
   @protected
+  ReglasActualizacion sse_decode_reglas_actualizacion(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   TipoEvidencia sse_decode_tipo_evidencia(SseDeserializer deserializer);
 
   @protected
@@ -188,6 +205,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_punto_geo(
     PuntoGeo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_reglas_actualizacion(
+    ReglasActualizacion self,
     SseSerializer serializer,
   );
 
@@ -239,6 +262,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_registro_evidencia(
     RegistroEvidencia self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_reglas_actualizacion(
+    ReglasActualizacion self,
     SseSerializer serializer,
   );
 

@@ -21,7 +21,16 @@ enum ResultadoEnvio {
 }
 
 abstract class ServicioAlertas {
-  Future<ResultadoEnvio> enviar(AlertaSos alerta);
+  /// Indica si los mensajes salen sin que la usuaria toque "Enviar".
+  bool get enviaAutomaticamente;
+
+  Future<ResultadoEnvio> enviarMensaje(
+    String mensaje,
+    List<String> destinatarios,
+  );
+
+  Future<ResultadoEnvio> enviar(AlertaSos alerta) =>
+      enviarMensaje(alerta.mensaje, alerta.destinatarios);
 }
 
 /// Envía la alerta por SMS.
@@ -29,10 +38,16 @@ abstract class ServicioAlertas {
 /// - Android: envía directo con `another_telephony` (permiso SEND_SMS).
 /// - iOS: Apple no permite enviar SMS sin intervención, así que se abre la
 ///   app Mensajes con los destinatarios y el texto ya escritos.
-class ServicioAlertasSms implements ServicioAlertas {
+class ServicioAlertasSms extends ServicioAlertas {
   @override
-  Future<ResultadoEnvio> enviar(AlertaSos alerta) async {
-    if (alerta.destinatarios.isEmpty) return ResultadoEnvio.sinDestinatarios;
+  bool get enviaAutomaticamente => Platform.isAndroid;
+
+  @override
+  Future<ResultadoEnvio> enviarMensaje(
+    String mensaje,
+    List<String> destinatarios,
+  ) async {
+    if (destinatarios.isEmpty) return ResultadoEnvio.sinDestinatarios;
 
     if (Platform.isAndroid) {
       final telefonia = Telephony.instance;
@@ -41,10 +56,10 @@ class ServicioAlertasSms implements ServicioAlertas {
         try {
           // Se envían todos a la vez, no uno tras otro.
           await Future.wait([
-            for (final numero in alerta.destinatarios)
+            for (final numero in destinatarios)
               telefonia.sendSms(
                 to: numero,
-                message: alerta.mensaje,
+                message: mensaje,
                 isMultipart: true,
               ),
           ]);
@@ -54,29 +69,39 @@ class ServicioAlertasSms implements ServicioAlertas {
         }
       }
     }
-    return _abrirMensajes(alerta);
+    return _abrirMensajes(mensaje, destinatarios);
   }
 
-  Future<ResultadoEnvio> _abrirMensajes(AlertaSos alerta) async {
+  Future<ResultadoEnvio> _abrirMensajes(
+    String mensaje,
+    List<String> destinatarios,
+  ) async {
     // iOS usa "&" para el cuerpo y Android "?"; ambos aceptan varios
     // destinatarios separados por coma.
     final separador = Platform.isIOS ? '&' : '?';
-    final destinatarios = alerta.destinatarios.join(',');
-    final cuerpo = Uri.encodeComponent(alerta.mensaje);
-    final uri = Uri.parse('sms:$destinatarios${separador}body=$cuerpo');
+    final numeros = destinatarios.join(',');
+    final cuerpo = Uri.encodeComponent(mensaje);
+    final uri = Uri.parse('sms:$numeros${separador}body=$cuerpo');
     final ok = await launchUrl(uri);
     return ok ? ResultadoEnvio.abiertoEnMensajes : ResultadoEnvio.fallo;
   }
 }
 
 /// Implementación para pruebas: guarda las alertas en memoria.
-class ServicioAlertasSimulado implements ServicioAlertas {
-  final List<AlertaSos> enviadas = [];
+class ServicioAlertasSimulado extends ServicioAlertas {
+  /// Mensajes enviados, con sus destinatarios.
+  final List<(String, List<String>)> enviados = [];
 
   @override
-  Future<ResultadoEnvio> enviar(AlertaSos alerta) async {
-    if (alerta.destinatarios.isEmpty) return ResultadoEnvio.sinDestinatarios;
-    enviadas.add(alerta);
+  bool get enviaAutomaticamente => true;
+
+  @override
+  Future<ResultadoEnvio> enviarMensaje(
+    String mensaje,
+    List<String> destinatarios,
+  ) async {
+    if (destinatarios.isEmpty) return ResultadoEnvio.sinDestinatarios;
+    enviados.add((mensaje, destinatarios));
     return ResultadoEnvio.enviado;
   }
 }
