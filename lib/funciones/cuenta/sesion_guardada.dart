@@ -19,11 +19,16 @@ abstract class AlmacenSesion {
   Future<String?> leerServidor();
   Future<void> guardarServidor(String? json);
   Future<void> borrar();
+
+  /// Pedir huella o patrón al abrir la app: `null` si aún no se preguntó.
+  Future<bool?> leerBloqueo();
+  Future<void> guardarBloqueo(bool activo);
 }
 
 class AlmacenSesionSeguro implements AlmacenSesion {
   static const _clave = 'sesion.clave_cuenta.v1';
   static const _servidor = 'sesion.supabase.v1';
+  static const _bloqueo = 'sesion.bloqueo.v1';
 
   final _seguro = const FlutterSecureStorage();
 
@@ -62,12 +67,27 @@ class AlmacenSesionSeguro implements AlmacenSesion {
     await _seguro.delete(key: _clave);
     await _seguro.delete(key: _servidor);
   }
+
+  @override
+  Future<bool?> leerBloqueo() async {
+    try {
+      final v = await _seguro.read(key: _bloqueo);
+      return v == null ? null : v == '1';
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> guardarBloqueo(bool activo) =>
+      _seguro.write(key: _bloqueo, value: activo ? '1' : '0');
 }
 
 /// Para pruebas.
 class AlmacenSesionEnMemoria implements AlmacenSesion {
   Uint8List? clave;
   String? servidor;
+  bool? bloqueo;
 
   @override
   Future<Uint8List?> leerClave() async => clave;
@@ -82,4 +102,9 @@ class AlmacenSesionEnMemoria implements AlmacenSesion {
     clave = null;
     servidor = null;
   }
+
+  @override
+  Future<bool?> leerBloqueo() async => bloqueo;
+  @override
+  Future<void> guardarBloqueo(bool activo) async => bloqueo = activo;
 }

@@ -3,10 +3,11 @@ package cl.sanaysalva.app
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngineCache
 
-class MainActivity : FlutterActivity() {
+// FragmentActivity: la necesita local_auth para el diálogo de huella / patrón.
+class MainActivity : FlutterFragmentActivity() {
     // Usa el motor creado por AplicacionSana, que sobrevive a esta ventana.
     override fun getCachedEngineId(): String? =
         if (FlutterEngineCache.getInstance().contains(AplicacionSana.MOTOR)) {

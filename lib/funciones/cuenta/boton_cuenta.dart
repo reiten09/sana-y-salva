@@ -31,6 +31,34 @@ class BotonCuenta extends StatelessWidget {
     if (ok == true) await RepositorioCuenta.instancia.salir();
   }
 
+  Future<void> _cambiarBloqueo(BuildContext context) async {
+    final cuenta = RepositorioCuenta.instancia;
+    final mensajero = ScaffoldMessenger.of(context);
+    final activar = !cuenta.usaBloqueo;
+    if (activar && !await cuenta.bloqueoDisponible()) {
+      mensajero.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Configura una huella o un bloqueo de pantalla en tu celular primero.',
+          ),
+        ),
+      );
+      return;
+    }
+    final ok = await cuenta.cambiarBloqueo(activar);
+    mensajero.showSnackBar(
+      SnackBar(
+        content: Text(
+          !ok
+              ? 'No se pudo verificar. No se cambió nada.'
+              : activar
+              ? 'Listo: se pedirá tu huella o patrón al abrir la app.'
+              : 'Listo: ya no se pedirá la huella al abrir la app.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cuenta = RepositorioCuenta.instancia;
@@ -41,6 +69,11 @@ class BotonCuenta extends StatelessWidget {
         PopupMenuItem<void>(
           enabled: false,
           child: Text('Usuario: ${cuenta.usuario}'),
+        ),
+        CheckedPopupMenuItem<void>(
+          checked: cuenta.usaBloqueo,
+          onTap: () => _cambiarBloqueo(context),
+          child: const Text('Pedir huella o patrón al abrir'),
         ),
         PopupMenuItem<void>(
           onTap: () => _cerrarSesion(context),

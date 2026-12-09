@@ -3,6 +3,8 @@
          agrega sola en debug, así que sin esta línea el APK de release
          no puede conectarse. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Abrir la app con huella o el bloqueo de pantalla (local_auth). -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Ubicación para la alerta SOS y la ruta compartida -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

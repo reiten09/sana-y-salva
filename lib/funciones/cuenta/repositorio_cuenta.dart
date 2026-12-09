@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../servicios/servicios.dart';
 import '../../servicios/servidor_cuentas.dart';
 import '../../src/rust/api/cuentas.dart';
+import 'desbloqueo.dart';
 import 'sesion_guardada.dart';
 
 /// Cuenta de la usuaria: solo usuario y contraseña, sin correo.
@@ -29,6 +30,12 @@ class RepositorioCuenta extends ChangeNotifier {
   /// Dónde se recuerda la sesión. Las pruebas usan [AlmacenSesionEnMemoria].
   static AlmacenSesion sesion = AlmacenSesionSeguro();
 
+  /// Huella o bloqueo de pantalla. Las pruebas usan [DesbloqueoSimulado].
+  static Desbloqueo desbloqueo = DesbloqueoDelTelefono();
+
+  /// Tiempo en segundo plano tras el cual se vuelve a pedir la huella.
+  static const esperaBloqueo = Duration(seconds: 30);
+
   /// Tras este número de intentos fallidos seguidos se espera [_espera].
   static const _maxIntentos = 5;
   static const _espera = Duration(seconds: 30);
@@ -44,7 +51,96 @@ class RepositorioCuenta extends ChangeNotifier {
 
   bool get cargada => _cargada;
   bool get tieneCuenta => _registro != null;
-  bool get sesionIniciada => _claveCuenta != null;
+  bool get sesionIniciada => _claveCuenta != null && !_bloqueada;
+
+  // ---------------------------------------------------------------- huella
+
+  bool? _usarBloqueo;
+  bool _bloqueada = false;
+  bool _autenticando = false;
+  DateTime _finAutenticacion = DateTime(2000);
+  bool _preguntarBloqueo = false;
+
+  /// La sesión está guardada pero falta la huella o el patrón.
+  bool get bloqueada => _claveCuenta != null && _bloqueada;
+
+  /// Si se pide huella o patrón al abrir la app.
+  bool get usaBloqueo => _usarBloqueo == true;
+
+  /// Hay que preguntar (una sola vez) si quiere usar huella o patrón.
+  bool get debePreguntarBloqueo => _preguntarBloqueo && sesionIniciada;
+
+  Future<bool> bloqueoDisponible() => desbloqueo.disponible();
+
+  /// Pide la huella o el patrón y abre la app.
+  Future<bool> desbloquear() async {
+    if (!bloqueada || _autenticando) return !bloqueada;
+    final ok = await _autenticar('Desbloquea Sana y Salva');
+    if (ok) {
+      _bloqueada = false;
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  /// Activa o desactiva la huella al abrir la app. Para cambiarlo se pide
+  /// la huella o el patrón, así nadie más puede desactivarlo.
+  Future<bool> cambiarBloqueo(bool activo) async {
+    _preguntarBloqueo = false;
+    // Activarlo, o desactivarlo si estaba activo, exige identificarse.
+    if (activo || usaBloqueo) {
+      final ok =
+          await desbloqueo.disponible() &&
+          await _autenticar(
+            activo
+                ? 'Confirma para abrir la app con tu huella o patrón'
+                : 'Confirma para dejar de pedir la huella o patrón',
+          );
+      if (!ok) {
+        notifyListeners();
+        return false;
+      }
+    }
+    _usarBloqueo = activo;
+    await sesion.guardarBloqueo(activo);
+    notifyListeners();
+    return true;
+  }
+
+  Future<bool> _autenticar(String motivo) async {
+    _autenticando = true;
+    try {
+      return await desbloqueo.autenticar(motivo);
+    } finally {
+      _autenticando = false;
+      _finAutenticacion = DateTime.now();
+    }
+  }
+
+  /// La app pasó a segundo plano o volvió. Si estuvo fuera más de
+  /// [esperaBloqueo], se vuelve a pedir la huella.
+  void alVolverDeSegundoPlano(Duration fuera) {
+    if (!usaBloqueo || _autenticando || _claveCuenta == null) return;
+    // El diálogo del patrón o PIN también saca la app a segundo plano.
+    if (DateTime.now().difference(_finAutenticacion) <
+        const Duration(seconds: 3)) {
+      return;
+    }
+    if (fuera >= esperaBloqueo && !_bloqueada) {
+      _bloqueada = true;
+      notifyListeners();
+    }
+  }
+
+  /// Tras iniciar sesión con contraseña: preguntar por la huella si nunca
+  /// se preguntó.
+  Future<void> _alIniciarSesion() async {
+    _bloqueada = false;
+    _usarBloqueo ??= await sesion.leerBloqueo();
+    _preguntarBloqueo = _usarBloqueo == null && await desbloqueo.disponible();
+  }
+
+  // ---------------------------------------------------------------- fin huella
   bool get conServidor => _servidor != null;
   String get usuario => _registro?.usuario ?? '';
 
@@ -72,6 +168,8 @@ class RepositorioCuenta extends ChangeNotifier {
     final clave = await sesion.leerClave();
     if (clave == null || clave.length != 32) return;
     _claveCuenta = clave;
+    _usarBloqueo = await sesion.leerBloqueo();
+    _bloqueada = usaBloqueo;
     final json = await sesion.leerServidor();
     // No se espera: sin conexión la app abre igual.
     sesionServidorRestaurada = servidor != null && json != null
@@ -103,6 +201,7 @@ class RepositorioCuenta extends ChangeNotifier {
     await _guardar(nueva.registro);
     _claveCuenta = nueva.claveCuenta;
     await sesion.guardarClave(nueva.claveCuenta);
+    await _alIniciarSesion();
     // No se notifica todavía: la pantalla debe mostrar las palabras primero.
     return nueva.palabras;
   }
@@ -149,6 +248,7 @@ class RepositorioCuenta extends ChangeNotifier {
     if (local == null) await _guardar(registro);
     _claveCuenta = clave;
     await sesion.guardarClave(clave);
+    await _alIniciarSesion();
     _fallos = 0;
     notifyListeners();
 
@@ -268,6 +368,7 @@ class RepositorioCuenta extends ChangeNotifier {
 
   void cerrarSesion() {
     _claveCuenta = null;
+    _bloqueada = false;
     _sesionServidor = null;
     notifyListeners();
   }
