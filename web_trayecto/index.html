@@ -62,12 +62,11 @@
     if (!mapa) {
       $("mapa").hidden = false;
       mapa = L.map("mapa");
-      // Mapas de CARTO (gratis con atribución). Los servidores de
-      // OpenStreetMap no permiten este uso.
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-        maxZoom: 20,
-        subdomains: "abcd",
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a>',
+      // Mapa de Esri (World Street Map), con atribución. Los servidores de
+      // OpenStreetMap y CARTO ya no permiten este uso sin clave.
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 19,
+        attribution: "Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors",
       }).addTo(mapa);
       linea = L.polyline([], { color: "#D62839", weight: 5 }).addTo(mapa);
       mapa.setView([-33.4489, -70.6693], 13);
