@@ -98,11 +98,9 @@ class RepositorioMensajes extends ChangeNotifier {
       return;
     }
     try {
-      final fila = await cliente
-          .from('identidades')
-          .select()
-          .eq('id', yo)
-          .maybeSingle();
+      // Un solo viaje al servidor trae la identidad y todo lo demás.
+      final estado = await _pedirEstado(cliente);
+      final fila = estado['identidad'] as Map<String, dynamic>?;
       final Identidad id;
       if (fila == null) {
         id = generarIdentidad(
@@ -131,14 +129,23 @@ class RepositorioMensajes extends ChangeNotifier {
         cuenta.addListener(() {
           if (!cuenta.sesionIniciada && _cliente != null) detener();
         });
+        // Al volver a la app se pone al día (el teléfono pudo cortar la
+        // conexión en tiempo real mientras estaba en segundo plano).
+        AppLifecycleListener(
+          onResume: () {
+            if (_cliente == null) return;
+            _asegurarCanal();
+            recargar().ignore();
+          },
+        );
       }
       _cliente = cliente;
       _yo = yo;
       _clavePrivada = id.clavePrivada;
       _clavePublica = id.clavePublica;
       await _cargarPreferencias();
+      _aplicar(estado);
       _suscribir();
-      await recargar();
     } catch (e) {
       error = mensajeErrorMensajes(e);
       notifyListeners();
@@ -147,6 +154,8 @@ class RepositorioMensajes extends ChangeNotifier {
 
   /// Cierra el canal y olvida las claves (al cerrar sesión).
   Future<void> detener() async {
+    _reintento?.cancel();
+    _respaldo?.cancel();
     final canal = _canal;
     _canal = null;
     if (canal != null) await _cliente?.removeChannel(canal);
@@ -174,21 +183,24 @@ class RepositorioMensajes extends ChangeNotifier {
   // ------------------------------------------------------------ tiempo real
 
   Timer? _recarga;
+  Timer? _reintento;
+  Timer? _respaldo;
+  int _fallosCanal = 0;
+
+  /// `true` mientras el canal en tiempo real está conectado.
+  bool enVivo = false;
 
   void _suscribir() {
-    void recargarPronto(PostgresChangePayload _) {
-      _recarga?.cancel();
-      _recarga = Timer(const Duration(milliseconds: 300), recargar);
-    }
-
+    final yo = _yo;
+    if (yo == null) return;
     // Realtime aplica RLS: solo llegan las filas que la usuaria puede leer.
-    _canal = _c
-        .channel('mensajeria-$_yo')
+    final canal = _c
+        .channel('mensajeria-$yo-${DateTime.now().millisecondsSinceEpoch}')
         .onPostgresChanges(
           event: PostgresChangeEvent.insert,
           schema: 'public',
           table: 'mensajes',
-          callback: (p) => _mensajeNuevo(p.newRecord),
+          callback: (p) => _mensajeNuevo(p.newRecord).ignore(),
         )
         .onPostgresChanges(
           event: PostgresChangeEvent.delete,
@@ -212,42 +224,119 @@ class RepositorioMensajes extends ChangeNotifier {
           filter: PostgresChangeFilter(
             type: PostgresChangeFilterType.eq,
             column: 'usuaria',
-            value: _yo,
+            value: yo,
           ),
-          callback: recargarPronto,
-        )
-        .subscribe();
+          callback: (_) => _recargarPronto(),
+        );
+    _canal = canal;
+    canal.subscribe((estado, [_]) {
+      if (_canal != canal) return;
+      switch (estado) {
+        case RealtimeSubscribeStatus.subscribed:
+          final reconexion = _fallosCanal > 0;
+          _fallosCanal = 0;
+          enVivo = true;
+          _respaldo?.cancel();
+          // Lo que pasó mientras no había canal se trae una vez.
+          if (reconexion) _recargarPronto();
+          notifyListeners();
+        case RealtimeSubscribeStatus.channelError ||
+            RealtimeSubscribeStatus.timedOut ||
+            RealtimeSubscribeStatus.closed:
+          enVivo = false;
+          _programarReintento();
+          notifyListeners();
+      }
+    });
+  }
+
+  /// Vuelve a conectar con espera creciente (2, 4, 8… hasta 60 s) y,
+  /// mientras tanto, consulta el servidor cada 15 s para no perder nada.
+  void _programarReintento() {
+    if (_cliente == null || (_reintento?.isActive ?? false)) return;
+    _fallosCanal++;
+    final espera = Duration(seconds: min(60, 1 << min(_fallosCanal, 6)));
+    _reintento = Timer(espera, _asegurarCanal);
+    _respaldo ??= Timer.periodic(const Duration(seconds: 15), (_) {
+      if (enVivo) {
+        _respaldo?.cancel();
+        _respaldo = null;
+      } else {
+        recargar().ignore();
+      }
+    });
+  }
+
+  Future<void> _asegurarCanal() async {
+    if (_cliente == null || enVivo) return;
+    final viejo = _canal;
+    _canal = null;
+    if (viejo != null) await _cliente?.removeChannel(viejo);
+    _suscribir();
+  }
+
+  void _recargarPronto() {
+    _recarga?.cancel();
+    _recarga = Timer(const Duration(milliseconds: 150), () {
+      recargar().ignore();
+    });
   }
 
   Future<void> _mensajeNuevo(Map<String, dynamic> fila) async {
-    final conv = fila['conversacion'] as String;
-    final lista = _mensajes[conv];
-    if (lista == null) {
-      // Conversación que no estaba abierta: solo reordena la lista.
+    final convId = fila['conversacion'] as String;
+    final conv = conversacion(convId);
+    if (conv == null) {
+      // Conversación nueva para mí: se trae todo.
       await recargar();
       return;
     }
-    if (lista.any((m) => m.id == fila['id'])) return;
-    lista.add(await _descifrar(fila));
+    // Sube la conversación al principio de la lista.
+    conversaciones = [conv, ...conversaciones.where((c) => c.id != convId)];
+    final lista = _mensajes[convId];
+    if (lista == null || lista.any((m) => m.id == fila['id'])) {
+      notifyListeners();
+      return;
+    }
+    if (!_claves.containsKey('$convId/${fila['epoca']}')) await recargar();
+    lista.add(_descifrar(fila));
     lista.sort((a, b) => a.id.compareTo(b.id));
     notifyListeners();
   }
 
   // ------------------------------------------------------------ carga
 
-  /// Vuelve a leer contactos, solicitudes, bloqueos y conversaciones.
-  Future<void> recargar() async {
-    if (_cliente == null) return;
-    final r = await Future.wait([
-      _c.from('contactos').select('contacto'),
-      _c.from('solicitudes').select(),
-      _c.from('bloqueos').select('bloqueada'),
-      _c.from('conversaciones').select('*, miembros(*)'),
-      _c.from('claves_conversacion').select(),
-    ]);
-    contactos = [for (final f in r[0]) f['contacto'] as String];
+  static Future<Map<String, dynamic>> _pedirEstado(SupabaseClient c) async =>
+      (await c.rpc('estado_mensajeria') as Map).cast<String, dynamic>();
+
+  Future<void>? _recargando;
+  bool _otraRecarga = false;
+
+  /// Vuelve a leer contactos, solicitudes, bloqueos y conversaciones (una
+  /// sola llamada al servidor). Si ya hay una en curso, hace otra al final
+  /// en vez de dos a la vez.
+  Future<void> recargar() {
+    if (_cliente == null) return Future.value();
+    if (_recargando != null) {
+      _otraRecarga = true;
+      return _recargando!;
+    }
+    return _recargando = () async {
+      try {
+        do {
+          _otraRecarga = false;
+          _aplicar(await _pedirEstado(_c));
+        } while (_otraRecarga && _cliente != null);
+      } finally {
+        _recargando = null;
+      }
+    }();
+  }
+
+  void _aplicar(Map<String, dynamic> e) {
+    contactos = (e['contactos'] as List).cast<String>();
+    bloqueadas = (e['bloqueos'] as List).cast<String>();
     solicitudes = [
-      for (final f in r[1])
+      for (final f in e['solicitudes'] as List)
         Solicitud(
           de: f['de'] as String,
           para: f['para'] as String,
@@ -255,9 +344,8 @@ class RepositorioMensajes extends ChangeNotifier {
           creada: DateTime.parse(f['creada_en'] as String),
         ),
     ];
-    bloqueadas = [for (final f in r[2]) f['bloqueada'] as String];
     final convs = [
-      for (final f in r[3])
+      for (final f in e['conversaciones'] as List)
         Conversacion(
           id: f['id'] as String,
           tipo: f['tipo'] == 'grupo'
@@ -270,7 +358,7 @@ class RepositorioMensajes extends ChangeNotifier {
               ? null
               : base64Decode(f['nombre_cifrado'] as String),
           integrantes: [
-            for (final m in f['miembros'] as List)
+            for (final m in (f['miembros'] as List?) ?? const [])
               Integrante(
                 usuaria: m['usuaria'] as String,
                 admin: m['rol'] == 'admin',
@@ -280,7 +368,7 @@ class RepositorioMensajes extends ChangeNotifier {
         ),
     ]..sort((a, b) => b.actualizada.compareTo(a.actualizada));
 
-    for (final f in r[4]) {
+    for (final f in e['claves'] as List) {
       final k = '${f['conversacion']}/${f['epoca']}';
       if (_claves.containsKey(k)) continue;
       try {
@@ -299,13 +387,11 @@ class RepositorioMensajes extends ChangeNotifier {
       if (c.esGrupo) c.nombre = _descifrarNombre(c);
     }
     conversaciones = convs;
-
-    await _cargarPerfiles({
-      ...contactos,
-      ...bloqueadas,
-      for (final s in solicitudes) s.otra,
-      for (final c in convs) ...c.ids,
-    });
+    for (final f in e['perfiles'] as List) {
+      final p = _aPerfil(f as Map<String, dynamic>);
+      perfiles[p.id] = p;
+      _revisarHuella(p);
+    }
     notifyListeners();
   }
 
@@ -383,29 +469,27 @@ class RepositorioMensajes extends ChangeNotifier {
   /// Mensajes de una conversación (los más recientes, del más viejo al
   /// más nuevo).
   Future<void> cargarMensajes(String conversacion, {int limite = 100}) async {
-    final filas = await _c
-        .from('mensajes')
-        .select()
-        .eq('conversacion', conversacion)
-        .order('id', ascending: false)
-        .limit(limite);
-    final lista = <Mensaje>[];
-    for (final f in (filas as List).reversed) {
-      lista.add(await _descifrar(f as Map<String, dynamic>));
+    final filas =
+        (await _c
+                .from('mensajes')
+                .select()
+                .eq('conversacion', conversacion)
+                .order('id', ascending: false)
+                .limit(limite))
+            .cast<Map<String, dynamic>>();
+    // Si falta la clave de alguna época, se pide una sola vez.
+    if (filas.any((f) => !_claves.containsKey('$conversacion/${f['epoca']}'))) {
+      await recargar();
     }
-    _mensajes[conversacion] = lista;
+    _mensajes[conversacion] = [for (final f in filas.reversed) _descifrar(f)];
     notifyListeners();
   }
 
-  Future<Mensaje> _descifrar(Map<String, dynamic> f) async {
+  Mensaje _descifrar(Map<String, dynamic> f) {
     final conv = f['conversacion'] as String;
     final epoca = f['epoca'] as int;
     final de = f['de'] as String;
-    var clave = _claves['$conv/$epoca'];
-    if (clave == null) {
-      await recargar(); // puede ser una época nueva
-      clave = _claves['$conv/$epoca'];
-    }
+    final clave = _claves['$conv/$epoca'];
     String? texto;
     String? error;
     if (bloqueadas.contains(de)) {
@@ -551,6 +635,10 @@ class RepositorioMensajes extends ChangeNotifier {
 
   /// Devuelve el chat directo con un contacto (lo crea si no existe).
   Future<String> chatCon(String contacto) async {
+    // Si ya está en la lista, no hace falta preguntar al servidor.
+    for (final c in conversaciones) {
+      if (!c.esGrupo && c.ids.contains(contacto)) return c.id;
+    }
     final existente = await _c.rpc(
       'chat_directo',
       params: {'p_otra': contacto},
