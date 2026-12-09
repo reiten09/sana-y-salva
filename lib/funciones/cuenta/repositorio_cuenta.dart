@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../servicios/servicios.dart';
 import '../../servicios/servidor_cuentas.dart';
@@ -182,6 +184,55 @@ class RepositorioCuenta extends ChangeNotifier {
   Future<void> salir() async {
     await sesion.borrar();
     await _servidor?.cerrarSesionServidor();
+    cerrarSesion();
+  }
+
+  /// Elimina la cuenta del servidor y borra todos los datos de la app en
+  /// este teléfono (contactos, perfil, evidencia, ajustes).
+  ///
+  /// Pide la contraseña: un teléfono desbloqueado en manos de otra persona
+  /// no basta para borrar la cuenta. Lanza una excepción legible si falla;
+  /// en ese caso no se borra nada en el teléfono.
+  Future<void> eliminarCuenta(String contrasena) async {
+    _verificarBloqueo();
+    final registro = _registro;
+    if (registro == null) throw StateError('No hay cuenta en este teléfono.');
+    final d = await derivarDesdeContrasena(
+      usuario: registro.usuario,
+      contrasena: contrasena,
+    );
+    try {
+      abrirClaveCuenta(
+        claveEnvoltura: d.claveEnvoltura,
+        usuario: registro.usuario,
+        claveEnvuelta: registro.claveEnvueltaContrasena,
+      );
+    } catch (_) {
+      _registrarFallo();
+      throw Exception('Contraseña incorrecta.');
+    }
+    _fallos = 0;
+
+    final servidor = _servidor;
+    if (servidor != null) {
+      // Sesión nueva: así el servidor también comprueba la contraseña.
+      await servidor.iniciarSesion(registro.usuario, d.claveAcceso);
+      await servidor.eliminarCuenta();
+      await servidor.cerrarSesionServidor();
+    }
+
+    await sesion.borrar();
+    await Servicios.almacen.borrarTodo();
+    try {
+      final base = await getApplicationDocumentsDirectory();
+      final evidencia = Directory('${base.path}/evidencia');
+      if (await evidencia.exists()) await evidencia.delete(recursive: true);
+    } catch (_) {
+      // Sin acceso a la carpeta (p. ej. en pruebas): no hay nada que borrar.
+    }
+    _registro = null;
+    _usarBloqueo = null;
+    _preguntarBloqueo = false;
     cerrarSesion();
   }
 

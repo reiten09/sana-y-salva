@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'canal_distribucion.dart';
+
 /// Permisos que usa la app, con la explicación que se muestra antes de
 /// pedirlos.
 enum PermisoApp {
@@ -45,9 +47,11 @@ enum PermisoApp {
   final String explicacion;
 
   /// En iOS no hay permiso de SMS (se abre Mensajes) y la notificación del
-  /// trayecto no hace falta (iOS muestra el indicador azul).
+  /// trayecto no hace falta (iOS muestra el indicador azul). La versión de
+  /// Google Play tampoco pide SMS (ver [smsDirectoPermitido]).
   bool get aplica => switch (this) {
-    PermisoApp.sms || PermisoApp.notificaciones => Platform.isAndroid,
+    PermisoApp.sms => Platform.isAndroid && smsDirectoPermitido,
+    PermisoApp.notificaciones => Platform.isAndroid,
     _ => Platform.isAndroid || Platform.isIOS,
   };
 }

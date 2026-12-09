@@ -19,3 +19,8 @@ verify_jwt = false
 # auth.getUser (funciona con las llaves nuevas y las antiguas de JWT).
 [functions.admin-cuentas]
 verify_jwt = false
+
+# Eliminar la propia cuenta (exigido por Google Play). Revisa el token
+# dentro de la función, como admin-cuentas.
+[functions.eliminar-cuenta]
+verify_jwt = false

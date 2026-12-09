@@ -73,6 +73,9 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  # Sabor de Android cuando no se pasa --flavor (flutter run, flutter test).
+  # "play" = versión de Google Play, sin SEND_SMS. Ver docs/play_store.md.
+  default-flavor: play
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

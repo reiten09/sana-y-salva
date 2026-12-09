@@ -41,6 +41,9 @@ abstract class ServidorCuentas {
   Future<bool> restaurarSesion(String json);
 
   Future<void> cerrarSesionServidor();
+
+  /// Elimina la cuenta de la sesión actual y todos sus datos del servidor.
+  Future<void> eliminarCuenta();
 }
 
 class ServidorSupabase implements ServidorCuentas {
@@ -145,6 +148,11 @@ class ServidorSupabase implements ServidorCuentas {
     } catch (_) {
       return false;
     }
+  }
+
+  @override
+  Future<void> eliminarCuenta() async {
+    await _funcion('eliminar-cuenta', const {});
   }
 
   @override

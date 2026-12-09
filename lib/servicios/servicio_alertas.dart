@@ -4,6 +4,7 @@ import 'package:another_telephony/telephony.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../src/rust/api/sos.dart';
+import 'canal_distribucion.dart';
 
 /// Resultado de un envío de alerta.
 enum ResultadoEnvio {
@@ -49,12 +50,16 @@ abstract class ServicioAlertas {
 
 /// Envía la alerta por SMS.
 ///
-/// - Android: envía directo con `another_telephony` (permiso SEND_SMS).
+/// - Android, sabor `sideload`: envía directo con `another_telephony`
+///   (permiso SEND_SMS).
+/// - Android, sabor `play`: Google Play no permite SEND_SMS a una app que no
+///   es la de SMS predeterminada, así que se abre Mensajes con todo escrito
+///   (ver [smsDirectoPermitido]).
 /// - iOS: Apple no permite enviar SMS sin intervención, así que se abre la
 ///   app Mensajes con los destinatarios y el texto ya escritos.
 class ServicioAlertasSms extends ServicioAlertas {
   @override
-  bool get enviaAutomaticamente => Platform.isAndroid;
+  bool get enviaAutomaticamente => Platform.isAndroid && smsDirectoPermitido;
 
   @override
   Future<ResultadoEnvio> enviarMensaje(
@@ -63,7 +68,7 @@ class ServicioAlertasSms extends ServicioAlertas {
   ) async {
     if (destinatarios.isEmpty) return ResultadoEnvio.sinDestinatarios;
 
-    if (Platform.isAndroid) {
+    if (smsDirectoPermitido && Platform.isAndroid) {
       final telefonia = Telephony.instance;
       final permiso = await telefonia.requestSmsPermissions ?? false;
       if (permiso) {

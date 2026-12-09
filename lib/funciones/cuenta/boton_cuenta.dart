@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../admin/pantalla_admin.dart';
 import '../admin/repositorio_admin.dart';
 import '../sugerencias/pantalla_sugerencias.dart';
+import 'pantalla_eliminar_cuenta.dart';
 import 'repositorio_cuenta.dart';
 
 /// Menú de la cuenta en la barra superior: muestra el usuario y permite
@@ -113,6 +114,18 @@ class BotonCuenta extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.logout),
             title: Text('Cerrar sesión'),
+          ),
+        ),
+        PopupMenuItem<void>(
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const PantallaEliminarCuenta(),
+            ),
+          ),
+          child: const ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.delete_forever_outlined),
+            title: Text('Eliminar cuenta'),
           ),
         ),
       ],

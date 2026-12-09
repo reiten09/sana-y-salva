@@ -14,6 +14,9 @@ import '../src/rust/api/cifrado.dart';
 abstract class AlmacenSeguro {
   Future<String?> leer(String nombre);
   Future<void> escribir(String nombre, String valor);
+
+  /// Borra todo lo guardado y la clave (al eliminar la cuenta).
+  Future<void> borrarTodo();
 }
 
 class AlmacenSeguroCifrado implements AlmacenSeguro {
@@ -68,6 +71,16 @@ class AlmacenSeguroCifrado implements AlmacenSeguro {
     final prefs = await _preferencias();
     await prefs.setString('$_prefijo$nombre', base64Encode(cifrado));
   }
+
+  @override
+  Future<void> borrarTodo() async {
+    final prefs = await _preferencias();
+    // Todas las preferencias, no solo las cifradas: ajustes, patrones,
+    // permisos revisados, etc. La app queda como recién instalada.
+    await prefs.clear();
+    await _seguro.deleteAll();
+    _clave = null;
+  }
 }
 
 /// Implementación en memoria para pruebas.
@@ -80,4 +93,7 @@ class AlmacenEnMemoria implements AlmacenSeguro {
   @override
   Future<void> escribir(String nombre, String valor) async =>
       datos[nombre] = valor;
+
+  @override
+  Future<void> borrarTodo() async => datos.clear();
 }

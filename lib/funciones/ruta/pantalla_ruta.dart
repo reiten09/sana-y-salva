@@ -202,7 +202,7 @@ class _PantallaRutaState extends State<PantallaRuta> {
                       if (!Servicios.alertas.enviaAutomaticamente) ...[
                         const SizedBox(height: 8),
                         Text(
-                          'En iPhone, envía tu ubicación con el botón cuando quieras.',
+                          'Envía tu ubicación por SMS con el botón cuando quieras.',
                           textAlign: TextAlign.center,
                           style: texto.bodySmall,
                         ),
