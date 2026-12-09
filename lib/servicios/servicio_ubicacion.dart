@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../src/rust/api/ubicacion.dart';
@@ -10,6 +11,10 @@ abstract class ServicioUbicacion {
 
   /// Posición actual, o `null` si no se puede obtener.
   Future<PuntoGeo?> ubicacionActual();
+
+  /// Ubicación para la alerta SOS: prioriza responder rápido. Usa una
+  /// posición reciente si existe y si no espera el GPS poco tiempo.
+  Future<PuntoGeo?> ubicacionParaSos();
 
   Stream<PuntoGeo> seguirUbicacion();
 }
@@ -51,13 +56,75 @@ class ServicioUbicacionGps implements ServicioUbicacion {
     }
   }
 
+  /// Una posición de hace menos que esto se considera vigente para el SOS.
+  static const _antiguedadMaximaSos = Duration(minutes: 2);
+
+  /// Precisión mínima (en metros) para usar la última posición conocida.
+  static const _precisionMinimaSos = 100.0;
+
+  /// Lo máximo que el SOS espera al GPS antes de enviar sin posición nueva.
+  static const _esperaMaximaSos = Duration(seconds: 5);
+
   @override
-  Stream<PuntoGeo> seguirUbicacion() => Geolocator.getPositionStream(
-    locationSettings: const LocationSettings(
-      accuracy: LocationAccuracy.high,
-      distanceFilter: 20,
-    ),
-  ).map(_aPunto);
+  Future<PuntoGeo?> ubicacionParaSos() async {
+    if (!await asegurarPermiso()) return null;
+    Position? ultima;
+    try {
+      ultima = await Geolocator.getLastKnownPosition();
+    } catch (_) {}
+    if (ultima != null &&
+        DateTime.now().difference(ultima.timestamp) < _antiguedadMaximaSos &&
+        ultima.accuracy <= _precisionMinimaSos) {
+      // Posición reciente y precisa: no hay que esperar al GPS.
+      return _aPunto(ultima);
+    }
+    try {
+      final p = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: _esperaMaximaSos,
+        ),
+      );
+      return _aPunto(p);
+    } catch (_) {
+      return ultima == null ? null : _aPunto(ultima);
+    }
+  }
+
+  @override
+  Stream<PuntoGeo> seguirUbicacion() =>
+      Geolocator.getPositionStream(locationSettings: _ajustesSeguimiento())
+          .map(_aPunto);
+
+  /// Ajustes del seguimiento de ruta pensados para la batería: el GPS solo
+  /// entrega una posición cada 10 s y cuando la persona se movió 20 m.
+  static LocationSettings _ajustesSeguimiento() {
+    const precision = LocationAccuracy.high;
+    const filtroMetros = 20;
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        return AndroidSettings(
+          accuracy: precision,
+          distanceFilter: filtroMetros,
+          intervalDuration: const Duration(seconds: 10),
+        );
+      case TargetPlatform.iOS:
+        return AppleSettings(
+          accuracy: precision,
+          distanceFilter: filtroMetros,
+          // Le dice a iOS que es un trayecto a pie o en vehículo, para que
+          // ajuste el consumo del GPS.
+          activityType: ActivityType.otherNavigation,
+          // No pausar: si la persona se detiene, el seguimiento debe seguir.
+          pauseLocationUpdatesAutomatically: false,
+        );
+      default:
+        return const LocationSettings(
+          accuracy: precision,
+          distanceFilter: filtroMetros,
+        );
+    }
+  }
 }
 
 /// Implementación para pruebas: punto fijo en Santiago.
@@ -71,6 +138,9 @@ class ServicioUbicacionSimulado implements ServicioUbicacion {
     longitud: -70.6693,
     marcaTiempoMs: DateTime.now().millisecondsSinceEpoch,
   );
+
+  @override
+  Future<PuntoGeo?> ubicacionParaSos() => ubicacionActual();
 
   @override
   Stream<PuntoGeo> seguirUbicacion() => Stream.periodic(

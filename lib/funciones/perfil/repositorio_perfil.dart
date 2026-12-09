@@ -12,12 +12,20 @@ class RepositorioPerfil extends ChangeNotifier {
   String _nombre = '';
   String get nombre => _nombre;
 
-  Future<void> cargar() async {
+  Future<void>? _carga;
+
+  /// Termina cuando el perfil guardado ya está en memoria.
+  Future<void> get listo => _carga ?? Future.value();
+
+  Future<void> cargar() => _carga = _cargar();
+
+  Future<void> _cargar() async {
     _nombre = await Servicios.almacen.leer(_clave) ?? '';
     notifyListeners();
   }
 
   Future<void> cambiarNombre(String nombre) async {
+    await listo; // No mezclar con una carga que aún no termina.
     _nombre = nombre.trim();
     notifyListeners();
     await Servicios.almacen.escribir(_clave, _nombre);

@@ -9,10 +9,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Carga la librería nativa del núcleo Rust antes de mostrar la app.
   await RustLib.init();
-  // Datos guardados (cifrados) en el teléfono.
-  await Future.wait([
-    RepositorioContactos.instancia.cargar(),
-    RepositorioPerfil.instancia.cargar(),
-  ]);
+  // Los datos guardados (cifrados) se cargan en paralelo con el primer
+  // cuadro: leer la clave del Keychain/Keystore puede tardar cientos de ms y
+  // no hace falta esperarla para mostrar el botón SOS. Las pantallas se
+  // actualizan solas al terminar, y el SOS espera la carga antes de enviar.
+  RepositorioContactos.instancia.cargar();
+  RepositorioPerfil.instancia.cargar();
   runApp(const AppSegura());
 }

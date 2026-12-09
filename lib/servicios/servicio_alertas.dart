@@ -39,13 +39,15 @@ class ServicioAlertasSms implements ServicioAlertas {
       final permiso = await telefonia.requestSmsPermissions ?? false;
       if (permiso) {
         try {
-          for (final numero in alerta.destinatarios) {
-            await telefonia.sendSms(
-              to: numero,
-              message: alerta.mensaje,
-              isMultipart: true,
-            );
-          }
+          // Se envían todos a la vez, no uno tras otro.
+          await Future.wait([
+            for (final numero in alerta.destinatarios)
+              telefonia.sendSms(
+                to: numero,
+                message: alerta.mensaje,
+                isMultipart: true,
+              ),
+          ]);
           return ResultadoEnvio.enviado;
         } catch (_) {
           // Si falla el envío directo, se intenta con la app de mensajes.

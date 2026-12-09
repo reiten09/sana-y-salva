@@ -40,7 +40,11 @@ class _InicioState extends State<Inicio> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(child: _pantallas[_indice]),
+      // IndexedStack mantiene vivas las pantallas al cambiar de pestaña: así
+      // compartir la ruta no se corta y no se reconstruye todo cada vez.
+      body: SafeArea(
+        child: IndexedStack(index: _indice, children: _pantallas),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _indice,
         onDestinationSelected: (i) => setState(() => _indice = i),

@@ -27,8 +27,16 @@ class _PantallaPanicoState extends State<PantallaPanico> {
       _estado = 'Obteniendo tu ubicación…';
     });
 
-    final ubicacion = await Servicios.ubicacion.ubicacionActual();
+    // El GPS y la carga de datos guardados corren a la vez. Si la carga
+    // falló, se envía igual con lo que haya en memoria.
     final perfil = RepositorioPerfil.instancia;
+    final (ubicacion, _) = await (
+      Servicios.ubicacion.ubicacionParaSos(),
+      Future.wait([
+        RepositorioContactos.instancia.listo,
+        perfil.listo,
+      ]).catchError((_) => const <void>[]),
+    ).wait;
     final alerta = crearAlertaSos(
       nombreUsuaria: perfil.nombre.isEmpty ? 'Tu contacto' : perfil.nombre,
       ubicacion: ubicacion,

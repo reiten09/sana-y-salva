@@ -15,8 +15,15 @@ class RepositorioContactos extends ChangeNotifier {
   final List<ContactoConfianza> _contactos = [];
   List<ContactoConfianza> get contactos => List.unmodifiable(_contactos);
 
+  Future<void>? _carga;
+
+  /// Termina cuando los contactos guardados ya están en memoria.
+  Future<void> get listo => _carga ?? Future.value();
+
   /// Carga los contactos guardados. Se llama una vez al iniciar la app.
-  Future<void> cargar() async {
+  Future<void> cargar() => _carga = _cargar();
+
+  Future<void> _cargar() async {
     final json = await Servicios.almacen.leer(_clave);
     _contactos.clear();
     if (json != null) {
@@ -55,6 +62,7 @@ class RepositorioContactos extends ChangeNotifier {
     required String nombre,
     required String telefono,
   }) async {
+    await listo; // No mezclar con una carga que aún no termina.
     final contacto = validarContacto(
       contacto: ContactoConfianza(
         id: DateTime.now().microsecondsSinceEpoch.toString(),
@@ -70,6 +78,7 @@ class RepositorioContactos extends ChangeNotifier {
   }
 
   Future<void> eliminar(String id) async {
+    await listo;
     _contactos.removeWhere((c) => c.id == id);
     notifyListeners();
     await _guardar();
