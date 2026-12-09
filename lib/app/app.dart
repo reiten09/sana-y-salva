@@ -38,8 +38,17 @@ class Inicio extends StatefulWidget {
 class _InicioState extends State<Inicio> {
   int _indice = 0;
 
-  static const _pantallas = <Widget>[
-    PantallaPanico(),
+  /// Cambia cada vez que se vuelve a la pestaña Pánico, para que esa
+  /// pantalla parta de cero (sin el mensaje de la alerta anterior). Las
+  /// demás pantallas se mantienen vivas.
+  int _generacionPanico = 0;
+
+  void _irA(int i) => setState(() {
+    if (i == 0 && _indice != 0) _generacionPanico++;
+    _indice = i;
+  });
+
+  static const _otrasPantallas = <Widget>[
     PantallaContactos(),
     PantallaMensajes(),
     PantallaRuta(),
@@ -52,11 +61,17 @@ class _InicioState extends State<Inicio> {
       // IndexedStack mantiene vivas las pantallas al cambiar de pestaña: así
       // compartir la ruta no se corta y no se reconstruye todo cada vez.
       body: SafeArea(
-        child: IndexedStack(index: _indice, children: _pantallas),
+        child: IndexedStack(
+          index: _indice,
+          children: [
+            PantallaPanico(key: ValueKey(_generacionPanico)),
+            ..._otrasPantallas,
+          ],
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _indice,
-        onDestinationSelected: (i) => setState(() => _indice = i),
+        onDestinationSelected: _irA,
         destinations: const [
           NavigationDestination(icon: Icon(Icons.sos), label: 'Pánico'),
           NavigationDestination(icon: Icon(Icons.people), label: 'Contactos'),
