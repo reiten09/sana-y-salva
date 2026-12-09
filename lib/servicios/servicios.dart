@@ -4,6 +4,7 @@ import 'servicio_grabacion.dart';
 import 'servicio_permisos.dart';
 import 'servicio_ubicacion.dart';
 import 'servidor_cuentas.dart';
+import 'servidor_evidencia.dart';
 import 'servidor_trayectos.dart';
 
 /// Punto único para obtener los servicios de plataforma.
@@ -23,4 +24,7 @@ class Servicios {
 
   /// Trayecto en vivo para el enlace de WhatsApp.
   static ServidorTrayectos trayectos = ServidorTrayectosSupabase();
+
+  /// Sube audios de evidencia para mandarlos con un enlace.
+  static ServidorEvidencia evidencia = ServidorEvidenciaSupabase();
 }
