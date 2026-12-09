@@ -1,16 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/tema.dart';
 import '../permisos/pantalla_permisos.dart';
-import '../../servicios/servicio_alertas.dart';
-import '../../servicios/servicios.dart';
-import '../../src/rust/api/sos.dart';
-import '../../src/rust/api/ubicacion.dart';
 import '../contactos/repositorio_contactos.dart';
 import '../cuenta/boton_cuenta.dart';
-import '../mensajes/repositorio_mensajes.dart';
 import '../perfil/repositorio_perfil.dart';
 import 'boton_sos.dart';
+import 'disparador_sos.dart';
+import '../patrones/ajustes_patrones.dart';
+import '../patrones/pantalla_patrones.dart';
 
 /// Botón de pánico: mantener presionado para enviar la alerta con la
 /// ubicación actual a los contactos de confianza.
@@ -22,69 +21,13 @@ class PantallaPanico extends StatefulWidget {
 }
 
 class _PantallaPanicoState extends State<PantallaPanico> {
-  bool _enviando = false;
-  String? _estado;
+  final _sos = DisparadorSos.instancia;
 
-  Future<void> _activarSos() async {
-    if (_enviando) return;
-    setState(() {
-      _enviando = true;
-      _estado = 'Obteniendo tu ubicación…';
-    });
-
-    // El GPS y la carga de datos guardados corren a la vez. Si la carga
-    // falló, se envía igual con lo que haya en memoria.
-    final perfil = RepositorioPerfil.instancia;
-    final (ubicacion, _) = await (
-      Servicios.ubicacion.ubicacionParaSos(),
-      Future.wait([RepositorioContactos.instancia.listo, perfil.listo])
-          .catchError((_) => const <void>[]),
-    ).wait;
-    final alerta = crearAlertaSos(
-      nombreUsuaria: perfil.nombre.isEmpty ? 'Tu contacto' : perfil.nombre,
-      ubicacion: ubicacion,
-      contactos: RepositorioContactos.instancia.contactos,
-    );
-    // Por la app va en paralelo y nunca frena ni retrasa los SMS. Si no
-    // hay conexión, queda en cola y se reintenta sola.
-    final porApp = RepositorioMensajes.instancia.enviarAlertaSos(
-      texto: alerta.mensaje,
-      enlace: ubicacion == null ? null : enlaceMapa(punto: ubicacion),
-    );
-    final resultado = await Servicios.alertas.enviar(alerta);
-    if (!mounted) return;
-
-    final n = alerta.destinatarios.length;
-    final sinGps = ubicacion == null ? ' No se pudo obtener tu ubicación.' : '';
-    porApp.then((r) {
-      if (!mounted || _estado == null) return;
-      final extra = switch (r) {
-        ResultadoSosApp(enviadas: 0, pendientes: 0) => '',
-        ResultadoSosApp(pendientes: 0, :final enviadas) =>
-          ' También se avisó en la app a $enviadas contacto(s).',
-        ResultadoSosApp(enviadas: 0) =>
-          ' El aviso por la app se enviará cuando haya conexión.',
-        ResultadoSosApp(:final enviadas) =>
-          ' En la app llegó a $enviadas contacto(s); al resto se enviará '
-              'cuando haya conexión.',
-      };
-      if (extra.isNotEmpty) setState(() => _estado = '$_estado$extra');
-    });
-    setState(() {
-      _enviando = false;
-      _estado = switch (resultado) {
-        ResultadoEnvio.enviado =>
-          'Alerta enviada por SMS a $n contacto(s).$sinGps',
-        ResultadoEnvio.abiertoEnMensajes =>
-          'Toca "Enviar" en Mensajes para avisar a $n contacto(s).$sinGps',
-        ResultadoEnvio.sinDestinatarios =>
-          RepositorioMensajes.instancia.contactosSos > 0
-              ? 'No tienes contactos de confianza con teléfono, así que no '
-                    'se enviaron SMS.'
-              : 'No tienes contactos de confianza. Agrégalos en la pestaña Contactos.',
-        ResultadoEnvio.fallo => 'No se pudo enviar la alerta. Llama al 133.',
-      };
-    });
+  @override
+  void initState() {
+    super.initState();
+    // La pestaña parte de cero (sin el mensaje de la alerta anterior).
+    _sos.limpiar();
   }
 
   Future<void> _editarNombre() async {
@@ -193,37 +136,52 @@ class _PantallaPanicoState extends State<PantallaPanico> {
                   ],
                 ),
                 const SizedBox(height: 24),
-                Center(
-                  child: BotonSos(enviando: _enviando, alActivar: _activarSos),
-                ),
-                const SizedBox(height: 24),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
-                  child: _estado == null
-                      ? ListenableBuilder(
-                          key: const ValueKey('contactos'),
-                          listenable: RepositorioContactos.instancia,
-                          builder: (context, _) => _Aviso(
-                            icono: Icons.shield_outlined,
-                            texto: _resumenContactos(
-                              RepositorioContactos.instancia.contactos.length,
-                            ),
-                          ),
-                        )
-                      : _Aviso(
-                          key: ValueKey(_estado),
-                          icono: _enviando
-                              ? Icons.my_location
-                              : Icons.info_outline,
-                          texto: _estado!,
-                          destacado: true,
+                ListenableBuilder(
+                  listenable: _sos,
+                  builder: (context, _) => Column(
+                    children: [
+                      Center(
+                        child: BotonSos(
+                          enviando: _sos.enviando,
+                          alActivar: _sos.activar,
                         ),
+                      ),
+                      const SizedBox(height: 24),
+                      _avisoInferior(),
+                      const SizedBox(height: 8),
+                      const _AtajoBotones(),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _avisoInferior() {
+    final estado = _sos.estado;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      child: estado == null
+          ? ListenableBuilder(
+              key: const ValueKey('contactos'),
+              listenable: RepositorioContactos.instancia,
+              builder: (context, _) => _Aviso(
+                icono: Icons.shield_outlined,
+                texto: _resumenContactos(
+                  RepositorioContactos.instancia.contactos.length,
+                ),
+              ),
+            )
+          : _Aviso(
+              key: ValueKey(estado),
+              icono: _sos.enviando ? Icons.my_location : Icons.info_outline,
+              texto: estado,
+              destacado: true,
+            ),
     );
   }
 
@@ -275,6 +233,35 @@ class _Aviso extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Enlace a los atajos con botones, con el patrón del SOS a la vista.
+class _AtajoBotones extends StatelessWidget {
+  const _AtajoBotones();
+
+  @override
+  Widget build(BuildContext context) {
+    final ajustes = AjustesPatrones.instancia;
+    return ListenableBuilder(
+      listenable: ajustes,
+      builder: (context, _) {
+        final sos = ajustes.patronSos;
+        final texto =
+            defaultTargetPlatform == TargetPlatform.android &&
+                ajustes.activos &&
+                sos != null
+            ? 'Atajo: ${sos.nombre.toLowerCase()} = SOS'
+            : 'Atajos con botones';
+        return TextButton.icon(
+          icon: const Icon(Icons.volume_up_outlined),
+          label: Text(texto),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const PantallaPatrones()),
+          ),
+        );
+      },
     );
   }
 }

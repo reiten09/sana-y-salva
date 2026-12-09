@@ -9,6 +9,7 @@
 //   flutter test herramientas/capturas --update-goldens
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -23,6 +24,11 @@ import 'package:app_segura/funciones/cuenta/pantallas_cuenta.dart';
 import 'package:app_segura/funciones/mensajes/modelos.dart';
 import 'package:app_segura/funciones/mensajes/pantallas_mensajes.dart';
 import 'package:app_segura/funciones/mensajes/repositorio_mensajes.dart';
+import 'package:app_segura/funciones/patrones/ajustes_patrones.dart';
+import 'package:app_segura/funciones/patrones/capa_cuenta_atras.dart';
+import 'package:app_segura/funciones/patrones/controlador_patrones.dart';
+import 'package:app_segura/funciones/patrones/detector_patrones.dart';
+import 'package:app_segura/funciones/patrones/pantalla_patrones.dart';
 import 'package:app_segura/funciones/perfil/repositorio_perfil.dart';
 import 'package:app_segura/servicios/almacen_seguro.dart';
 import 'package:app_segura/servicios/servicios.dart';
@@ -156,6 +162,37 @@ void main() {
       await tamanoTelefono(tester);
       await tester.pumpWidget(app(const PantallaCrearCuenta(), brillo));
       await capturar(tester, '6-crear-cuenta-$modo');
+    });
+
+    testWidgets('atajos con botones $modo', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await tamanoTelefono(tester);
+      await AjustesPatrones.instancia.cargar();
+      await tester.pumpWidget(app(const PantallaPatrones(), brillo));
+      await capturar(tester, '11-atajos-$modo');
+    });
+
+    testWidgets('cuenta atras $modo', (tester) async {
+      await tamanoTelefono(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: crearTema(brillo),
+          home: const Inicio(),
+          builder: (context, child) => CapaCuentaAtras(child: child!),
+        ),
+      );
+      ControladorPatrones.instancia.solicitar(AccionBoton.sos);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('salida/12-cuenta-atras-$modo.png'),
+      );
+      ControladorPatrones.instancia.cancelar();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 1));
     });
 
     testWidgets('iniciar sesion $modo', (tester) async {

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/app.dart';
 import 'app/tema.dart';
 import 'funciones/contactos/repositorio_contactos.dart';
+import 'funciones/patrones/controlador_patrones.dart';
 import 'funciones/perfil/repositorio_perfil.dart';
 import 'src/rust/frb_generated.dart';
 
@@ -19,5 +20,8 @@ Future<void> main() async {
   // terminar, y el SOS espera la carga antes de enviar.
   RepositorioContactos.instancia.cargar();
   RepositorioPerfil.instancia.cargar();
+  // Atajos con botones y enlaces sanaysalva://. Se registra antes de
+  // runApp para atender primero los enlaces (iOS).
+  ControladorPatrones.instancia.iniciar();
   runApp(const AppSegura());
 }
