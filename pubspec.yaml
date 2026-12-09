@@ -71,6 +71,31 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  assets:
+    - assets/branding/play_store_512.png
+
+  # Tipografías del tema, incluidas en el APK (no se descargan de internet).
+  # Licencia SIL Open Font License: ver assets/fuentes/OFL-*.txt
+  fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fuentes/Fraunces-Medium.ttf
+          weight: 500
+        - asset: assets/fuentes/Fraunces-SemiBold.ttf
+          weight: 600
+    - family: Manrope
+      fonts:
+        - asset: assets/fuentes/Manrope-Regular.ttf
+          weight: 400
+        - asset: assets/fuentes/Manrope-Medium.ttf
+          weight: 500
+        - asset: assets/fuentes/Manrope-SemiBold.ttf
+          weight: 600
+        - asset: assets/fuentes/Manrope-Bold.ttf
+          weight: 700
+        - asset: assets/fuentes/Manrope-ExtraBold.ttf
+          weight: 800
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

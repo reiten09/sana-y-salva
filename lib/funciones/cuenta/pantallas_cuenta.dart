@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tema.dart';
 import '../../src/rust/api/cuentas.dart';
 import '../panico/pantalla_panico.dart';
 import 'repositorio_cuenta.dart';
@@ -53,7 +54,17 @@ class _BotonSos extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: FilledButton.icon(
-        style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD62839)),
+        style: FilledButton.styleFrom(
+          backgroundColor: colorEmergencia,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          textStyle: const TextStyle(
+            fontFamily: fuenteTexto,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.2,
+          ),
+        ),
         icon: const Icon(Icons.sos),
         label: const Text('SOS'),
         onPressed: () => Navigator.of(context).push(
@@ -68,17 +79,47 @@ class _BotonSos extends StatelessWidget {
 }
 
 class _Formulario extends StatelessWidget {
-  const _Formulario({required this.titulo, required this.hijos});
+  const _Formulario({required this.titulo, required this.hijos, this.bajada});
 
   final String titulo;
+  final String? bajada;
   final List<Widget> hijos;
 
   @override
   Widget build(BuildContext context) {
+    final texto = Theme.of(context).textTheme;
+    final c = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(titulo), actions: const [_BotonSos()]),
+      appBar: AppBar(actions: const [_BotonSos()]),
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(24), children: hijos),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Image.asset(
+                  'assets/branding/play_store_512.png',
+                  width: 64,
+                  height: 64,
+                  semanticLabel: 'Sana y Salva',
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(titulo, style: texto.displaySmall),
+            if (bajada != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                bajada!,
+                style: texto.bodyLarge!.copyWith(color: c.onSurfaceVariant),
+              ),
+            ],
+            const SizedBox(height: 28),
+            ...hijos,
+          ],
+        ),
       ),
     );
   }
@@ -155,13 +196,11 @@ class _PantallaCrearCuentaState extends State<PantallaCrearCuenta> {
   @override
   Widget build(BuildContext context) {
     return _Formulario(
-      titulo: 'Crear cuenta',
-      hijos: [
-        const Text(
+      titulo: 'Crea tu cuenta',
+      bajada:
           'No pedimos correo ni teléfono. Solo un usuario y una contraseña. '
           'Tus datos quedan cifrados en este teléfono.',
-        ),
-        const SizedBox(height: 16),
+      hijos: [
         TextField(
           controller: _usuario,
           autocorrect: false,
@@ -171,12 +210,12 @@ class _PantallaCrearCuentaState extends State<PantallaCrearCuenta> {
             helperText: 'No uses tu nombre real. Letras, números, . _ -',
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
         _CampoContrasena(
           controlador: _contrasena,
           etiqueta: 'Contraseña (mínimo 8 caracteres)',
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
         _CampoContrasena(
           controlador: _repetir,
           etiqueta: 'Repite la contraseña',
@@ -332,14 +371,12 @@ class _PantallaIniciarSesionState extends State<PantallaIniciarSesion> {
   Widget build(BuildContext context) {
     final cuenta = RepositorioCuenta.instancia;
     return _Formulario(
-      titulo: 'Iniciar sesión',
+      titulo: cuenta.tieneCuenta
+          ? 'Hola de nuevo, ${cuenta.usuario}'
+          : 'Bienvenida de vuelta',
+      bajada: 'Escribe tu contraseña para abrir la app.',
       hijos: [
-        if (cuenta.tieneCuenta)
-          Text(
-            'Hola, ${cuenta.usuario}',
-            style: Theme.of(context).textTheme.titleLarge,
-          )
-        else
+        if (!cuenta.tieneCuenta)
           TextField(
             controller: _usuario,
             autocorrect: false,
@@ -452,7 +489,7 @@ class _PantallaRecuperarState extends State<PantallaRecuperar> {
   @override
   Widget build(BuildContext context) {
     return _Formulario(
-      titulo: 'Recuperar cuenta',
+      titulo: 'Recupera tu cuenta',
       hijos: [
         if (!RepositorioCuenta.instancia.tieneCuenta) ...[
           TextField(
@@ -464,14 +501,18 @@ class _PantallaRecuperarState extends State<PantallaRecuperar> {
           const SizedBox(height: 16),
         ],
         const Text('Escribe tus 6 palabras en orden. Las tildes no importan.'),
-        const SizedBox(height: 8),
-        for (var i = 0; i < 6; i++) _campoPalabra(i),
+        const SizedBox(height: 12),
+        for (var i = 0; i < 6; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _campoPalabra(i),
+          ),
         const SizedBox(height: 16),
         _CampoContrasena(
           controlador: _contrasena,
           etiqueta: 'Contraseña nueva',
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
         _CampoContrasena(
           controlador: _repetir,
           etiqueta: 'Repite la contraseña nueva',
