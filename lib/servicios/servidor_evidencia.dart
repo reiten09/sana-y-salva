@@ -14,7 +14,7 @@ class EnlaceEvidencia {
 
 /// Sube un audio de evidencia y devuelve un enlace que vence.
 ///
-/// Ver `supabase/migrations/20261209060000_evidencia_storage.sql`: el bucket
+/// Ver `supabase/migrations/20261209070000_evidencia_storage.sql`: el bucket
 /// es privado y cada usuaria solo puede escribir en su propia carpeta. El
 /// enlace firmado es la única forma de oírlo sin iniciar sesión.
 abstract class ServidorEvidencia {

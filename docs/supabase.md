@@ -59,7 +59,7 @@ Los reportes se revisan en **Table Editor → reportes**.
 
 Para que «Enviar a mis contactos de confianza» funcione en la pantalla
 Evidencia, ejecuta en **SQL Editor**
-`supabase/migrations/20261209060000_evidencia_storage.sql`. Crea el bucket
+`supabase/migrations/20261209070000_evidencia_storage.sql`. Crea el bucket
 privado `evidencia` (máx. 50 MB, solo audio) con políticas para que cada
 usuaria solo use su propia carpeta. La app sube el audio y manda por SMS un
 enlace firmado que vence en 7 días, junto con la huella SHA-256.
