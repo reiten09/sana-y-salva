@@ -8,3 +8,7 @@
 const urlSupabase = 'https://woldfwvcgithvzlfsvac.supabase.co';
 const llavePublicableSupabase =
     'sb_publishable_Viddq0WHph1jfNGfM5Iq-g_yIQ8Kg5X';
+
+/// Página pública que muestra el trayecto en vivo. El enlace que se manda por
+/// WhatsApp es `$urlPaginaTrayecto#<token>`. Código: `web_trayecto/`.
+const urlPaginaTrayecto = 'https://reiten09.github.io/sana-y-salva-web/';

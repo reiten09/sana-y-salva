@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/tema.dart';
+import '../permisos/pantalla_permisos.dart';
 import '../../servicios/servicio_alertas.dart';
 import '../../servicios/servicios.dart';
 import '../../src/rust/api/sos.dart';
@@ -101,6 +102,13 @@ class _PantallaPanicoState extends State<PantallaPanico> {
           ),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Permisos',
+            icon: const Icon(Icons.verified_user_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const PantallaPermisos()),
+            ),
+          ),
           const BotonTema(),
           IconButton(
             tooltip: 'Tu nombre',

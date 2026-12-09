@@ -6,6 +6,15 @@
     <!-- Ubicación para la alerta SOS y la ruta compartida -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Seguir el trayecto con la pantalla apagada: servicio en primer plano
+         con notificación (geolocator lo declara con tipo "location"). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Android 13+: mostrar la notificación del trayecto -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Grabación de audio como evidencia -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Envío directo de SMS de emergencia -->
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
@@ -50,6 +59,13 @@
         <intent>
             <action android:name="android.intent.action.SENDTO" />
             <data android:scheme="sms" />
+        </intent>
+        <!-- Abrir WhatsApp para compartir el trayecto -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
         </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>

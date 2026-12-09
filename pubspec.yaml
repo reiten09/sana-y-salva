@@ -46,6 +46,9 @@ dependencies:
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
   supabase_flutter: ^2.18.4
+  permission_handler: ^13.1.1
+  record: ^7.2.0
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../servicios/servicio_permisos.dart';
 import '../../servicios/servicios.dart';
 import '../../src/rust/api/evidencia.dart';
 
@@ -17,6 +18,9 @@ class _PantallaEvidenciaState extends State<PantallaEvidencia> {
 
   Future<void> _alternar() async {
     if (!_grabando) {
+      if (!await Servicios.permisos.asegurar(context, PermisoApp.microfono)) {
+        return;
+      }
       await Servicios.grabacion.iniciar();
       setState(() => _grabando = true);
       return;
