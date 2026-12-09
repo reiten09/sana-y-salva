@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Internet: servidor de cuentas y mensajería, y mapas. Flutter solo la
+         agrega sola en debug, así que sin esta línea el APK de release
+         no puede conectarse. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Ubicación para la alerta SOS y la ruta compartida -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
