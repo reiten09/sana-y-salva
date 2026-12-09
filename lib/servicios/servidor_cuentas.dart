@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config_supabase.dart';
@@ -29,6 +31,16 @@ abstract class ServidorCuentas {
     required String nuevaClaveAcceso,
     required String nuevaClaveEnvueltaContrasena,
   });
+
+  /// Sesión del servidor como JSON (con su token de renovación), para
+  /// guardarla en el teléfono. Emite `null` cuando la sesión se cierra.
+  Stream<String?> get cambiosSesion;
+
+  /// Vuelve a abrir una sesión guardada. `false` si ya no sirve o no hay
+  /// conexión (la app sigue funcionando sin servidor).
+  Future<bool> restaurarSesion(String json);
+
+  Future<void> cerrarSesionServidor();
 }
 
 class ServidorSupabase implements ServidorCuentas {
@@ -110,6 +122,36 @@ class ServidorSupabase implements ServidorCuentas {
       'nueva_clave_acceso': nuevaClaveAcceso,
       'nueva_clave_envuelta_contrasena': nuevaClaveEnvueltaContrasena,
     });
+  }
+
+  @override
+  Stream<String?> get cambiosSesion => _cliente.auth.onAuthStateChange
+      // `initialSession` llega vacío al abrir la app: no debe borrar nada.
+      .where(
+        (e) => const {
+          AuthChangeEvent.signedIn,
+          AuthChangeEvent.tokenRefreshed,
+          AuthChangeEvent.signedOut,
+        }.contains(e.event),
+      )
+      .map((e) => e.session == null ? null : jsonEncode(e.session!.toJson()));
+
+  @override
+  Future<bool> restaurarSesion(String json) async {
+    try {
+      // Si el token venció, lo renueva con el token de renovación.
+      await _cliente.auth.recoverSession(json);
+      return _cliente.auth.currentSession != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> cerrarSesionServidor() async {
+    try {
+      await _cliente.auth.signOut(scope: SignOutScope.local);
+    } catch (_) {}
   }
 }
 

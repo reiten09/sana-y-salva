@@ -50,9 +50,22 @@ En **SQL Editor** ejecuta, en orden, cada archivo (pega todo y toca
 2. `supabase/migrations/20261209020000_avisos_tiempo_real.sql`
 3. `supabase/migrations/20261209030000_conversaciones_huerfanas.sql`
 4. `supabase/migrations/20261209040000_estado_mensajeria.sql`
+5. `supabase/migrations/20261209060000_lecturas_y_vista_previa.sql`
 
 Ya están instalados en `woldfwvcgithvzlfsvac` (ver `docs/mensajeria.md`).
 Los reportes se revisan en **Table Editor → reportes**.
+
+## 5. Audios de evidencia
+
+Para que «Enviar a mis contactos de confianza» funcione en la pantalla
+Evidencia, ejecuta en **SQL Editor**
+`supabase/migrations/20261209070000_evidencia_storage.sql`. Crea el bucket
+privado `evidencia` (máx. 50 MB, solo audio) con políticas para que cada
+usuaria solo use su propia carpeta. La app sube el audio y manda por SMS un
+enlace firmado que vence en 7 días, junto con la huella SHA-256.
+
+Sin este paso, la app avisa que no pudo crear el enlace y ofrece mandar el
+archivo por WhatsApp.
 
 ## Qué NO hacer
 

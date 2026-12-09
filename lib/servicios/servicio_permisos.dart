@@ -30,6 +30,12 @@ enum PermisoApp {
     'Micrófono',
     Icons.mic,
     'Para grabar audio como evidencia cuando tú lo pidas.',
+  ),
+  contactos(
+    'Contactos',
+    Icons.contacts,
+    'Para que elijas a tus contactos de confianza desde tu agenda. Solo se '
+        'guardan los que selecciones; el resto no se guarda en ningún lado.',
   );
 
   const PermisoApp(this.titulo, this.icono, this.explicacion);
@@ -61,6 +67,7 @@ class ServicioPermisos {
     PermisoApp.sms => Permission.sms,
     PermisoApp.notificaciones => Permission.notification,
     PermisoApp.microfono => Permission.microphone,
+    PermisoApp.contactos => Permission.contacts,
   };
 
   Future<EstadoPermiso> estado(PermisoApp p) async {

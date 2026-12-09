@@ -6,6 +6,7 @@ import '../../servicios/servicio_alertas.dart';
 import '../../servicios/servicios.dart';
 import '../../src/rust/api/sos.dart';
 import '../contactos/repositorio_contactos.dart';
+import '../cuenta/boton_cuenta.dart';
 import '../perfil/repositorio_perfil.dart';
 import 'boton_sos.dart';
 
@@ -125,6 +126,7 @@ class _PantallaPanicoState extends State<PantallaPanico> {
             ),
           ),
           const BotonTema(),
+          const BotonCuenta(),
           IconButton(
             tooltip: 'Tu nombre',
             icon: const Icon(Icons.person_outline),

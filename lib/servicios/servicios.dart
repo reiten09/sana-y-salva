@@ -1,9 +1,11 @@
 import 'almacen_seguro.dart';
+import 'servicio_agenda.dart';
 import 'servicio_alertas.dart';
 import 'servicio_grabacion.dart';
 import 'servicio_permisos.dart';
 import 'servicio_ubicacion.dart';
 import 'servidor_cuentas.dart';
+import 'servidor_evidencia.dart';
 import 'servidor_trayectos.dart';
 
 /// Punto único para obtener los servicios de plataforma.
@@ -16,6 +18,7 @@ class Servicios {
   static ServicioAlertas alertas = ServicioAlertasSms();
   static ServicioGrabacion grabacion = ServicioGrabacionAudio();
   static ServicioPermisos permisos = const ServicioPermisos();
+  static ServicioAgenda agenda = ServicioAgendaTelefono();
   static AlmacenSeguro almacen = AlmacenSeguroCifrado();
 
   /// `null` mientras la app no tenga un proyecto Supabase configurado.
@@ -23,4 +26,7 @@ class Servicios {
 
   /// Trayecto en vivo para el enlace de WhatsApp.
   static ServidorTrayectos trayectos = ServidorTrayectosSupabase();
+
+  /// Sube audios de evidencia para mandarlos con un enlace.
+  static ServidorEvidencia evidencia = ServidorEvidenciaSupabase();
 }

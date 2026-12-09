@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="referrer" content="no-referrer">
 <title>Trayecto en vivo · Sana y Salva</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -63,9 +62,11 @@
     if (!mapa) {
       $("mapa").hidden = false;
       mapa = L.map("mapa");
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      // Mapa de Esri (World Street Map), con atribución. Los servidores de
+      // OpenStreetMap y CARTO ya no permiten este uso sin clave.
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
         maxZoom: 19,
-        attribution: "© OpenStreetMap",
+        attribution: "Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors",
       }).addTo(mapa);
       linea = L.polyline([], { color: "#D62839", weight: 5 }).addTo(mapa);
       mapa.setView([-33.4489, -70.6693], 13);

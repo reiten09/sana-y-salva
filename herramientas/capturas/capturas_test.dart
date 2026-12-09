@@ -17,6 +17,9 @@ import 'package:app_segura/app/app.dart';
 import 'package:app_segura/app/tema.dart';
 import 'package:app_segura/funciones/contactos/repositorio_contactos.dart';
 import 'package:app_segura/funciones/cuenta/pantallas_cuenta.dart';
+import 'package:app_segura/funciones/mensajes/modelos.dart';
+import 'package:app_segura/funciones/mensajes/pantallas_mensajes.dart';
+import 'package:app_segura/funciones/mensajes/repositorio_mensajes.dart';
 import 'package:app_segura/funciones/perfil/repositorio_perfil.dart';
 import 'package:app_segura/servicios/almacen_seguro.dart';
 import 'package:app_segura/servicios/servicios.dart';
@@ -77,6 +80,7 @@ void main() {
     Servicios.almacen = almacen;
     await RepositorioContactos.instancia.cargar();
     await RepositorioPerfil.instancia.cargar();
+    _cargarChatsDemo();
   });
 
   Future<void> tamanoTelefono(WidgetTester tester) async {
@@ -120,6 +124,31 @@ void main() {
       });
     }
 
+    testWidgets('lista de chats $modo', (tester) async {
+      await tamanoTelefono(tester);
+      await tester.pumpWidget(app(const PantallaMensajes(), brillo));
+      await capturar(tester, '8-chats-$modo');
+    });
+
+    testWidgets('chat directo $modo', (tester) async {
+      await tamanoTelefono(tester);
+      await tester.pumpWidget(
+        app(const PantallaChat(conversacion: 'directo'), brillo),
+      );
+      await capturar(tester, '9-chat-$modo');
+    });
+
+    testWidgets('chat grupo $modo', (tester) async {
+      await tamanoTelefono(tester);
+      await tester.pumpWidget(
+        app(const PantallaChat(conversacion: 'grupo'), brillo),
+      );
+      await tester.pump();
+      await tester.longPress(find.text('¿Alguien me acompaña al paradero?'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await capturar(tester, '10-chat-grupo-reaccionar-$modo');
+    });
+
     testWidgets('crear cuenta $modo', (tester) async {
       await tamanoTelefono(tester);
       await tester.pumpWidget(app(const PantallaCrearCuenta(), brillo));
@@ -132,4 +161,142 @@ void main() {
       await capturar(tester, '7-iniciar-sesion-$modo');
     });
   }
+}
+
+/// Chats de ejemplo (sin servidor) para las capturas de la mensajería.
+void _cargarChatsDemo() {
+  final ahora = DateTime.now();
+  final ayer = ahora.subtract(const Duration(days: 1));
+  DateTime hace(int min, [DateTime? base]) =>
+      (base ?? ahora).subtract(Duration(minutes: min));
+  Integrante i(String u, {bool admin = false}) =>
+      Integrante(usuaria: u, admin: admin, desdeEpoca: 0);
+  Mensaje m(
+    int id,
+    String conv,
+    String de,
+    DateTime t,
+    String texto, {
+    EstadoEnvio estado = EstadoEnvio.enviado,
+  }) => Mensaje(
+    id: id,
+    conversacion: conv,
+    de: de,
+    creado: t,
+    texto: texto,
+    estado: estado,
+  );
+
+  final directo = Conversacion(
+    id: 'directo',
+    tipo: TipoConversacion.directa,
+    epoca: 1,
+    requiereRotacion: false,
+    actualizada: hace(2),
+    integrantes: [i('yo'), i('vale')],
+    lecturas: {'yo': 9, 'vale': 8},
+  );
+  final grupo = Conversacion(
+    id: 'grupo',
+    tipo: TipoConversacion.grupo,
+    epoca: 1,
+    requiereRotacion: false,
+    actualizada: hace(30),
+    integrantes: [i('yo', admin: true), i('vale'), i('jose'), i('mama')],
+    lecturas: {'yo': 22, 'vale': 24, 'jose': 21},
+  )..nombre = 'Vuelta a casa';
+  final mamaChat = Conversacion(
+    id: 'mama',
+    tipo: TipoConversacion.directa,
+    epoca: 1,
+    requiereRotacion: false,
+    actualizada: ayer,
+    integrantes: [i('yo'), i('mama')],
+    lecturas: {'yo': 30, 'mama': 31},
+  );
+
+  final directos = [
+    m(1, 'directo', 'vale', hace(60 * 20, ayer), '¿Llegaste bien anoche?'),
+    m(
+      2,
+      'directo',
+      'yo',
+      hace(60 * 20 - 3, ayer),
+      'Sí, gracias por esperarme 💛',
+    ),
+    m(3, 'directo', 'vale', hace(40), 'Hoy salgo a las 7 de la pega'),
+    m(4, 'directo', 'vale', hace(39), '¿Te paso a buscar y caminamos juntas?'),
+    m(5, 'directo', 'yo', hace(20), 'Dale, te espero en la entrada del metro'),
+    m(6, 'directo', 'yo', hace(19), 'Te comparto mi trayecto cuando salga'),
+    m(8, 'directo', 'vale', hace(5), 'Perfecto, nos vemos ahí'),
+    m(9, 'directo', 'yo', hace(2), 'Voy saliendo 🚶‍♀️'),
+    m(
+      -1,
+      'directo',
+      'yo',
+      hace(0),
+      'Llego en 10',
+      estado: EstadoEnvio.enviando,
+    ),
+  ];
+  final grupales = [
+    m(20, 'grupo', 'jose', hace(70), 'Hoy me toca salir tarde de la U'),
+    m(21, 'grupo', 'jose', hace(69), '¿Alguien me acompaña al paradero?'),
+    m(22, 'grupo', 'vale', hace(50), 'Yo voy, salgo a la misma hora'),
+    m(23, 'grupo', 'yo', hace(32), 'Avísenme cuando lleguen a casa'),
+    m(24, 'grupo', 'yo', hace(30), 'Las quiero ❤️'),
+  ];
+  final mama = [
+    m(30, 'mama', 'mama', hace(60, ayer), 'Hija, avísame cuando llegues'),
+    m(31, 'mama', 'yo', hace(50, ayer), 'Ya llegué, mamá. Buenas noches'),
+  ];
+  directo
+    ..ultimo = directos[7]
+    ..ultimoId = 9;
+  grupo
+    ..ultimo = grupales.last
+    ..ultimoId = 24;
+  mamaChat
+    ..ultimo = mama.last
+    ..ultimoId = 31;
+  grupo.lecturas['yo'] = 22; // hay mensajes de otras sin leer
+  final noLeido =
+      Conversacion(
+          id: 'nuevo',
+          tipo: TipoConversacion.directa,
+          epoca: 1,
+          requiereRotacion: false,
+          actualizada: hace(1),
+          integrantes: [i('yo'), i('jose')],
+        )
+        ..ultimo = m(
+          40,
+          'nuevo',
+          'jose',
+          hace(1),
+          'Ya estoy en la micro, te aviso',
+        )
+        ..ultimoId = 40;
+
+  RepositorioMensajes.instancia.cargarDemo(
+    yo: 'yo',
+    perfiles: const [
+      Perfil(id: 'yo', usuario: 'camila'),
+      Perfil(id: 'vale', usuario: 'valentina.rojas'),
+      Perfil(id: 'jose', usuario: 'josefa'),
+      Perfil(id: 'mama', usuario: 'mama_carmen'),
+    ],
+    conversaciones: [noLeido, directo, grupo, mamaChat],
+    mensajes: {'directo': directos, 'grupo': grupales, 'mama': mama},
+    reacciones: {
+      'directo': {
+        2: {'vale': '❤️'},
+        5: {'vale': '👍'},
+      },
+      'grupo': {
+        21: {'vale': '🙏', 'mama': '🙏'},
+        24: {'vale': '❤️', 'jose': '❤️', 'mama': '😢'},
+      },
+    },
+  );
 }

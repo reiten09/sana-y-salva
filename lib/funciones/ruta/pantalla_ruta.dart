@@ -118,8 +118,10 @@ class _PantallaRutaState extends State<PantallaRuta> {
                   ),
                   children: [
                     TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      // Mapa de Esri (World Street Map), con atribución.
+                      // OpenStreetMap y CARTO no lo permiten sin clave.
+                      urlTemplate: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+                      maxNativeZoom: 19,
                       userAgentPackageName: 'cl.sanaysalva.app',
                     ),
                     if (puntos.length > 1)
@@ -146,7 +148,8 @@ class _PantallaRutaState extends State<PantallaRuta> {
                         ],
                       ),
                     SimpleAttributionLayer(
-                      builder: (_) => const Text('© OpenStreetMap'),
+                      builder: (_) =>
+                          const Text('Tiles © Esri · © OpenStreetMap'),
                     ),
                   ],
                 ),

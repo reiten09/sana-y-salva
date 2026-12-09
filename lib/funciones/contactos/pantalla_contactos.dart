@@ -1,11 +1,33 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/componentes.dart';
+import '../../servicios/servicio_permisos.dart';
+import '../../servicios/servicios.dart';
+import 'pantalla_importar_contactos.dart';
 import 'repositorio_contactos.dart';
 
 /// Lista y alta de contactos de confianza.
 class PantallaContactos extends StatelessWidget {
   const PantallaContactos({super.key});
+
+  /// Pide el permiso de contactos (explicando para qué) y abre la agenda.
+  Future<void> _importar(BuildContext context) async {
+    final ok = await Servicios.permisos.asegurar(context, PermisoApp.contactos);
+    if (!ok || !context.mounted) return;
+    final agregados = await Navigator.of(context).push<int>(
+      MaterialPageRoute(builder: (_) => const PantallaImportarContactos()),
+    );
+    if (agregados == null || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          agregados == 0
+              ? 'No se agregaron contactos nuevos.'
+              : 'Se agregaron $agregados contacto${agregados == 1 ? '' : 's'} de confianza.',
+        ),
+      ),
+    );
+  }
 
   Future<void> _agregar(BuildContext context) async {
     final nombre = TextEditingController();
@@ -61,7 +83,16 @@ class PantallaContactos extends StatelessWidget {
     final texto = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Contactos de confianza')),
+      appBar: AppBar(
+        title: const Text('Contactos de confianza'),
+        actions: [
+          IconButton(
+            tooltip: 'Importar de la agenda',
+            icon: const Icon(Icons.contact_phone_outlined),
+            onPressed: () => _importar(context),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _agregar(context),
         icon: const Icon(Icons.person_add_alt_1),
@@ -71,12 +102,25 @@ class PantallaContactos extends StatelessWidget {
         listenable: repo,
         builder: (context, _) {
           if (repo.contactos.isEmpty) {
-            return const EstadoVacio(
-              icono: Icons.diversity_1_outlined,
-              titulo: 'Tu red de confianza',
-              texto:
-                  'Agrega a las personas que recibirán tus alertas y podrán '
-                  'seguir tu trayecto.',
+            return Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Flexible(
+                  child: EstadoVacio(
+                    icono: Icons.diversity_1_outlined,
+                    titulo: 'Tu red de confianza',
+                    texto:
+                        'Agrega a las personas que recibirán tus alertas y '
+                        'podrán seguir tu trayecto.',
+                  ),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: () => _importar(context),
+                  icon: const Icon(Icons.contact_phone_outlined),
+                  label: const Text('Elegir de mi agenda'),
+                ),
+                const SizedBox(height: 96),
+              ],
             );
           }
           return ListView(
