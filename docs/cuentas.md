@@ -91,3 +91,14 @@ Flujos con Supabase:
 - Probar contra el proyecto Supabase real (guía en `docs/supabase.md`).
 - Botón "Cerrar sesión" y "Cambiar contraseña" en la app.
 - Límite de creación de cuentas por IP en `crear-cuenta`.
+
+## Sesión guardada
+
+Al entrar (o crear la cuenta) la app recuerda la sesión: no vuelve a pedir la
+contraseña al cerrarla y abrirla. Se guardan la clave de cuenta abierta y la
+sesión de Supabase en el almacén seguro del sistema (Keystore / Keychain), en
+`lib/funciones/cuenta/sesion_guardada.dart`. El menú de cuenta (ícono de
+persona en la barra superior) tiene **Cerrar sesión**, que borra ambas.
+
+Compromiso: quien tenga el teléfono desbloqueado puede abrir la app. Más
+adelante se puede pedir huella o PIN al abrirla.
