@@ -28,6 +28,13 @@ class EnlaceAccion extends EventoBoton {
   final String ruta;
 }
 
+/// Alarma o botón de la notificación de "Avísame si no llego":
+/// `recordatorio`, `vencido` o `confirmar`.
+class EventoLlegada extends EventoBoton {
+  const EventoLlegada(this.tipo);
+  final String tipo;
+}
+
 /// Puente con el código Android de los botones: escucha de teclas, servicio
 /// en segundo plano, vibración y notificación de cuenta atrás.
 ///
@@ -60,6 +67,7 @@ class CanalBotones {
       'tecla' => PulsacionBoton(e['tecla'] == 'subir', e['ms'] as int),
       'cancelar' => const CancelarDesdeNotificacion(),
       'enlace' => EnlaceAccion(e['ruta'] as String? ?? ''),
+      'llegada' => EventoLlegada(e['tipo'] as String? ?? ''),
       _ => null,
     };
   }

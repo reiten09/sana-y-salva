@@ -16,6 +16,7 @@ class AplicacionSana : Application() {
         super.onCreate()
         val motor = FlutterEngine(this)
         PuenteBotones.conectar(this, motor.dartExecutor.binaryMessenger)
+        PuenteSeguridad.conectar(this, motor.dartExecutor.binaryMessenger)
         motor.dartExecutor.executeDartEntrypoint(
             DartExecutor.DartEntrypoint.createDefault()
         )

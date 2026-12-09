@@ -10,6 +10,8 @@ import 'boton_sos.dart';
 import 'disparador_sos.dart';
 import '../patrones/ajustes_patrones.dart';
 import '../patrones/pantalla_patrones.dart';
+import '../seguridad/modo_discreto.dart';
+import '../seguridad/pantallas_seguridad.dart';
 
 /// Botón de pánico: mantener presionado para enviar la alerta con la
 /// ubicación actual a los contactos de confianza.
@@ -87,6 +89,16 @@ class _PantallaPanicoState extends State<PantallaPanico> {
           ],
         ),
         actions: [
+          ListenableBuilder(
+            listenable: ModoDiscreto.instancia,
+            builder: (context, _) => ModoDiscreto.instancia.activo
+                ? IconButton(
+                    tooltip: 'Salida rápida',
+                    icon: const Icon(Icons.visibility_off_outlined),
+                    onPressed: ModoDiscreto.instancia.salirRapido,
+                  )
+                : const SizedBox.shrink(),
+          ),
           IconButton(
             tooltip: 'Permisos',
             icon: const Icon(Icons.verified_user_outlined),
@@ -150,6 +162,10 @@ class _PantallaPanicoState extends State<PantallaPanico> {
                       _avisoInferior(),
                       const SizedBox(height: 8),
                       const _AtajoBotones(),
+                      const SizedBox(height: 16),
+                      const FilaEmergencias(),
+                      const SizedBox(height: 16),
+                      const HerramientasSeguridad(),
                     ],
                   ),
                 ),
