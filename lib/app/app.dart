@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../funciones/contactos/pantalla_contactos.dart';
+import '../funciones/cuenta/pantallas_cuenta.dart';
 import '../funciones/evidencia/pantalla_evidencia.dart';
+import '../funciones/mensajes/pantallas_mensajes.dart';
 import '../funciones/panico/pantalla_panico.dart';
 import '../funciones/ruta/pantalla_ruta.dart';
 import 'tema.dart';
@@ -19,13 +21,13 @@ class AppSegura extends StatelessWidget {
         theme: crearTema(Brightness.light),
         darkTheme: crearTema(Brightness.dark),
         themeMode: tema.modo,
-        home: const Inicio(),
+        home: const PuertaCuenta(child: Inicio()),
       ),
     );
   }
 }
 
-/// Pantalla principal con navegación inferior entre las cuatro funciones.
+/// Pantalla principal con navegación inferior entre las cinco funciones.
 class Inicio extends StatefulWidget {
   const Inicio({super.key});
 
@@ -39,6 +41,7 @@ class _InicioState extends State<Inicio> {
   static const _pantallas = <Widget>[
     PantallaPanico(),
     PantallaContactos(),
+    PantallaMensajes(),
     PantallaRuta(),
     PantallaEvidencia(),
   ];
@@ -57,6 +60,7 @@ class _InicioState extends State<Inicio> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.sos), label: 'Pánico'),
           NavigationDestination(icon: Icon(Icons.people), label: 'Contactos'),
+          NavigationDestination(icon: Icon(Icons.forum), label: 'Mensajes'),
           NavigationDestination(icon: Icon(Icons.route), label: 'Ruta'),
           NavigationDestination(icon: Icon(Icons.mic), label: 'Evidencia'),
         ],

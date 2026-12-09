@@ -5,8 +5,10 @@
 
 import 'api/cifrado.dart';
 import 'api/contactos.dart';
+import 'api/cuentas.dart';
 import 'api/evidencia.dart';
 import 'api/inicio.dart';
+import 'api/mensajeria.dart';
 import 'api/ruta.dart';
 import 'api/sos.dart';
 import 'api/ubicacion.dart';
@@ -75,7 +77,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -925853723;
+  int get rustContentHash => 797432203;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -87,9 +89,49 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
+  Uint8List crateApiMensajeriaAbrirClaveConversacion({
+    required List<int> clavePrivada,
+    required List<int> claveEnvuelta,
+    required String conversacion,
+    required PlatformInt64 epoca,
+    required String destinataria,
+  });
+
+  Uint8List crateApiCuentasAbrirClaveCuenta({
+    required List<int> claveEnvoltura,
+    required String usuario,
+    required List<int> claveEnvuelta,
+  });
+
+  Identidad crateApiMensajeriaAbrirIdentidad({
+    required List<int> claveCuenta,
+    required String usuario,
+    required List<int> clavePrivadaEnvuelta,
+  });
+
   Uint8List crateApiCifradoCifrar({
     required List<int> clave,
     required List<int> datos,
+  });
+
+  Uint8List crateApiMensajeriaCifrarMensaje({
+    required List<int> claveConversacion,
+    required String texto,
+    required String conversacion,
+    required PlatformInt64 epoca,
+    required String remitente,
+  });
+
+  Uint8List crateApiMensajeriaCifrarNombreGrupo({
+    required List<int> claveConversacion,
+    required String nombre,
+    required String conversacion,
+    required PlatformInt64 epoca,
+  });
+
+  String crateApiMensajeriaCodigoSeguridad({
+    required List<int> clavePublicaA,
+    required List<int> clavePublicaB,
   });
 
   AlertaSos crateApiSosCrearAlertaSos({
@@ -98,15 +140,45 @@ abstract class RustLibApi extends BaseApi {
     required List<ContactoConfianza> contactos,
   });
 
+  Future<CuentaNueva> crateApiCuentasCrearCuenta({
+    required String usuario,
+    required String contrasena,
+  });
+
   bool crateApiRutaDebeEnviarActualizacion({
     required PuntoGeo ultimoAviso,
     required PuntoGeo actual,
     required ReglasActualizacion reglas,
   });
 
+  Future<Derivada> crateApiCuentasDerivarDesdeContrasena({
+    required String usuario,
+    required String contrasena,
+  });
+
+  Future<Derivada> crateApiCuentasDerivarDesdePalabras({
+    required String usuario,
+    required List<String> palabras,
+  });
+
   Uint8List crateApiCifradoDescifrar({
     required List<int> clave,
     required List<int> mensaje,
+  });
+
+  String crateApiMensajeriaDescifrarMensaje({
+    required List<int> claveConversacion,
+    required List<int> cifrado,
+    required String conversacion,
+    required PlatformInt64 epoca,
+    required String remitente,
+  });
+
+  String crateApiMensajeriaDescifrarNombreGrupo({
+    required List<int> claveConversacion,
+    required List<int> cifrado,
+    required String conversacion,
+    required PlatformInt64 epoca,
   });
 
   double crateApiUbicacionDistanciaMetros({
@@ -118,6 +190,22 @@ abstract class RustLibApi extends BaseApi {
 
   String crateApiUbicacionEnlaceMapa({required PuntoGeo punto});
 
+  Uint8List crateApiCuentasEnvolverClaveCuenta({
+    required List<int> claveEnvoltura,
+    required String usuario,
+    required List<int> claveCuenta,
+  });
+
+  Uint8List crateApiMensajeriaEnvolverClavePara({
+    required List<int> clavePublica,
+    required List<int> claveConversacion,
+    required String conversacion,
+    required PlatformInt64 epoca,
+    required String destinataria,
+  });
+
+  bool crateApiCuentasEsPalabraValida({required String palabra});
+
   bool crateApiUbicacionFueraDeRuta({
     required PuntoGeo actual,
     required List<PuntoGeo> ruta,
@@ -125,6 +213,15 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Uint8List crateApiCifradoGenerarClave();
+
+  Identidad crateApiMensajeriaGenerarIdentidad({
+    required List<int> claveCuenta,
+    required String usuario,
+  });
+
+  Uint8List crateApiCuentasHashVerificador({required String claveAcceso});
+
+  String crateApiMensajeriaHuellaClave({required List<int> clavePublica});
 
   Future<void> crateApiInicioInitApp();
 
@@ -142,6 +239,16 @@ abstract class RustLibApi extends BaseApi {
 
   String crateApiContactosNormalizarTelefono({required String entrada});
 
+  String crateApiCuentasNormalizarUsuario({required String usuario});
+
+  Uint8List crateApiMensajeriaNuevaClaveConversacion();
+
+  Future<(RegistroCuenta, String)> crateApiCuentasRecuperarCuenta({
+    required RegistroCuenta registro,
+    required List<String> palabras,
+    required String nuevaContrasena,
+  });
+
   Future<RegistroEvidencia> crateApiEvidenciaRegistrarEvidencia({
     required TipoEvidencia tipo,
     required List<int> contenido,
@@ -155,6 +262,8 @@ abstract class RustLibApi extends BaseApi {
   });
 
   ReglasActualizacion crateApiRutaReglasPorDefecto();
+
+  List<String> crateApiCuentasSugerirPalabras({required String prefijo});
 
   ContactoConfianza crateApiContactosValidarContacto({
     required ContactoConfianza contacto,
@@ -182,6 +291,118 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
+  Uint8List crateApiMensajeriaAbrirClaveConversacion({
+    required List<int> clavePrivada,
+    required List<int> claveEnvuelta,
+    required String conversacion,
+    required PlatformInt64 epoca,
+    required String destinataria,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(clavePrivada, serializer);
+          sse_encode_list_prim_u_8_loose(claveEnvuelta, serializer);
+          sse_encode_String(conversacion, serializer);
+          sse_encode_i_64(epoca, serializer);
+          sse_encode_String(destinataria, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 1)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMensajeriaAbrirClaveConversacionConstMeta,
+        argValues: [
+          clavePrivada,
+          claveEnvuelta,
+          conversacion,
+          epoca,
+          destinataria,
+        ],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMensajeriaAbrirClaveConversacionConstMeta =>
+      const TaskConstMeta(
+        debugName: "abrir_clave_conversacion",
+        argNames: [
+          "clavePrivada",
+          "claveEnvuelta",
+          "conversacion",
+          "epoca",
+          "destinataria",
+        ],
+      );
+
+  @override
+  Uint8List crateApiCuentasAbrirClaveCuenta({
+    required List<int> claveEnvoltura,
+    required String usuario,
+    required List<int> claveEnvuelta,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(claveEnvoltura, serializer);
+          sse_encode_String(usuario, serializer);
+          sse_encode_list_prim_u_8_loose(claveEnvuelta, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 2)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiCuentasAbrirClaveCuentaConstMeta,
+        argValues: [claveEnvoltura, usuario, claveEnvuelta],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCuentasAbrirClaveCuentaConstMeta =>
+      const TaskConstMeta(
+        debugName: "abrir_clave_cuenta",
+        argNames: ["claveEnvoltura", "usuario", "claveEnvuelta"],
+      );
+
+  @override
+  Identidad crateApiMensajeriaAbrirIdentidad({
+    required List<int> claveCuenta,
+    required String usuario,
+    required List<int> clavePrivadaEnvuelta,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(claveCuenta, serializer);
+          sse_encode_String(usuario, serializer);
+          sse_encode_list_prim_u_8_loose(clavePrivadaEnvuelta, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_identidad,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMensajeriaAbrirIdentidadConstMeta,
+        argValues: [claveCuenta, usuario, clavePrivadaEnvuelta],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMensajeriaAbrirIdentidadConstMeta =>
+      const TaskConstMeta(
+        debugName: "abrir_identidad",
+        argNames: ["claveCuenta", "usuario", "clavePrivadaEnvuelta"],
+      );
+
+  @override
   Uint8List crateApiCifradoCifrar({
     required List<int> clave,
     required List<int> datos,
@@ -192,7 +413,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_list_prim_u_8_loose(clave, serializer);
           sse_encode_list_prim_u_8_loose(datos, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 1)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
@@ -209,6 +430,112 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "cifrar", argNames: ["clave", "datos"]);
 
   @override
+  Uint8List crateApiMensajeriaCifrarMensaje({
+    required List<int> claveConversacion,
+    required String texto,
+    required String conversacion,
+    required PlatformInt64 epoca,
+    required String remitente,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(claveConversacion, serializer);
+          sse_encode_String(texto, serializer);
+          sse_encode_String(conversacion, serializer);
+          sse_encode_i_64(epoca, serializer);
+          sse_encode_String(remitente, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMensajeriaCifrarMensajeConstMeta,
+        argValues: [claveConversacion, texto, conversacion, epoca, remitente],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMensajeriaCifrarMensajeConstMeta =>
+      const TaskConstMeta(
+        debugName: "cifrar_mensaje",
+        argNames: [
+          "claveConversacion",
+          "texto",
+          "conversacion",
+          "epoca",
+          "remitente",
+        ],
+      );
+
+  @override
+  Uint8List crateApiMensajeriaCifrarNombreGrupo({
+    required List<int> claveConversacion,
+    required String nombre,
+    required String conversacion,
+    required PlatformInt64 epoca,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(claveConversacion, serializer);
+          sse_encode_String(nombre, serializer);
+          sse_encode_String(conversacion, serializer);
+          sse_encode_i_64(epoca, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMensajeriaCifrarNombreGrupoConstMeta,
+        argValues: [claveConversacion, nombre, conversacion, epoca],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMensajeriaCifrarNombreGrupoConstMeta =>
+      const TaskConstMeta(
+        debugName: "cifrar_nombre_grupo",
+        argNames: ["claveConversacion", "nombre", "conversacion", "epoca"],
+      );
+
+  @override
+  String crateApiMensajeriaCodigoSeguridad({
+    required List<int> clavePublicaA,
+    required List<int> clavePublicaB,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(clavePublicaA, serializer);
+          sse_encode_list_prim_u_8_loose(clavePublicaB, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMensajeriaCodigoSeguridadConstMeta,
+        argValues: [clavePublicaA, clavePublicaB],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMensajeriaCodigoSeguridadConstMeta =>
+      const TaskConstMeta(
+        debugName: "codigo_seguridad",
+        argNames: ["clavePublicaA", "clavePublicaB"],
+      );
+
+  @override
   AlertaSos crateApiSosCrearAlertaSos({
     required String nombreUsuaria,
     PuntoGeo? ubicacion,
@@ -221,7 +548,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(nombreUsuaria, serializer);
           sse_encode_opt_box_autoadd_punto_geo(ubicacion, serializer);
           sse_encode_list_contacto_confianza(contactos, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 2)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_alerta_sos,
@@ -240,6 +567,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<CuentaNueva> crateApiCuentasCrearCuenta({
+    required String usuario,
+    required String contrasena,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(usuario, serializer);
+          sse_encode_String(contrasena, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 9,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_cuenta_nueva,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiCuentasCrearCuentaConstMeta,
+        argValues: [usuario, contrasena],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCuentasCrearCuentaConstMeta => const TaskConstMeta(
+    debugName: "crear_cuenta",
+    argNames: ["usuario", "contrasena"],
+  );
+
+  @override
   bool crateApiRutaDebeEnviarActualizacion({
     required PuntoGeo ultimoAviso,
     required PuntoGeo actual,
@@ -252,7 +613,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_box_autoadd_punto_geo(ultimoAviso, serializer);
           sse_encode_box_autoadd_punto_geo(actual, serializer);
           sse_encode_box_autoadd_reglas_actualizacion(reglas, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -272,6 +633,76 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<Derivada> crateApiCuentasDerivarDesdeContrasena({
+    required String usuario,
+    required String contrasena,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(usuario, serializer);
+          sse_encode_String(contrasena, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 11,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_derivada,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiCuentasDerivarDesdeContrasenaConstMeta,
+        argValues: [usuario, contrasena],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCuentasDerivarDesdeContrasenaConstMeta =>
+      const TaskConstMeta(
+        debugName: "derivar_desde_contrasena",
+        argNames: ["usuario", "contrasena"],
+      );
+
+  @override
+  Future<Derivada> crateApiCuentasDerivarDesdePalabras({
+    required String usuario,
+    required List<String> palabras,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(usuario, serializer);
+          sse_encode_list_String(palabras, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 12,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_derivada,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiCuentasDerivarDesdePalabrasConstMeta,
+        argValues: [usuario, palabras],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCuentasDerivarDesdePalabrasConstMeta =>
+      const TaskConstMeta(
+        debugName: "derivar_desde_palabras",
+        argNames: ["usuario", "palabras"],
+      );
+
+  @override
   Uint8List crateApiCifradoDescifrar({
     required List<int> clave,
     required List<int> mensaje,
@@ -282,7 +713,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_list_prim_u_8_loose(clave, serializer);
           sse_encode_list_prim_u_8_loose(mensaje, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
@@ -301,6 +732,82 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  String crateApiMensajeriaDescifrarMensaje({
+    required List<int> claveConversacion,
+    required List<int> cifrado,
+    required String conversacion,
+    required PlatformInt64 epoca,
+    required String remitente,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(claveConversacion, serializer);
+          sse_encode_list_prim_u_8_loose(cifrado, serializer);
+          sse_encode_String(conversacion, serializer);
+          sse_encode_i_64(epoca, serializer);
+          sse_encode_String(remitente, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMensajeriaDescifrarMensajeConstMeta,
+        argValues: [claveConversacion, cifrado, conversacion, epoca, remitente],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMensajeriaDescifrarMensajeConstMeta =>
+      const TaskConstMeta(
+        debugName: "descifrar_mensaje",
+        argNames: [
+          "claveConversacion",
+          "cifrado",
+          "conversacion",
+          "epoca",
+          "remitente",
+        ],
+      );
+
+  @override
+  String crateApiMensajeriaDescifrarNombreGrupo({
+    required List<int> claveConversacion,
+    required List<int> cifrado,
+    required String conversacion,
+    required PlatformInt64 epoca,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(claveConversacion, serializer);
+          sse_encode_list_prim_u_8_loose(cifrado, serializer);
+          sse_encode_String(conversacion, serializer);
+          sse_encode_i_64(epoca, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMensajeriaDescifrarNombreGrupoConstMeta,
+        argValues: [claveConversacion, cifrado, conversacion, epoca],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMensajeriaDescifrarNombreGrupoConstMeta =>
+      const TaskConstMeta(
+        debugName: "descifrar_nombre_grupo",
+        argNames: ["claveConversacion", "cifrado", "conversacion", "epoca"],
+      );
+
+  @override
   double crateApiUbicacionDistanciaMetros({
     required PuntoGeo a,
     required PuntoGeo b,
@@ -311,7 +818,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_punto_geo(a, serializer);
           sse_encode_box_autoadd_punto_geo(b, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_f_64,
@@ -334,7 +841,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_list_punto_geo(puntos, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_f_64,
@@ -360,7 +867,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_punto_geo(punto, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -377,6 +884,112 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "enlace_mapa", argNames: ["punto"]);
 
   @override
+  Uint8List crateApiCuentasEnvolverClaveCuenta({
+    required List<int> claveEnvoltura,
+    required String usuario,
+    required List<int> claveCuenta,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(claveEnvoltura, serializer);
+          sse_encode_String(usuario, serializer);
+          sse_encode_list_prim_u_8_loose(claveCuenta, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiCuentasEnvolverClaveCuentaConstMeta,
+        argValues: [claveEnvoltura, usuario, claveCuenta],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCuentasEnvolverClaveCuentaConstMeta =>
+      const TaskConstMeta(
+        debugName: "envolver_clave_cuenta",
+        argNames: ["claveEnvoltura", "usuario", "claveCuenta"],
+      );
+
+  @override
+  Uint8List crateApiMensajeriaEnvolverClavePara({
+    required List<int> clavePublica,
+    required List<int> claveConversacion,
+    required String conversacion,
+    required PlatformInt64 epoca,
+    required String destinataria,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(clavePublica, serializer);
+          sse_encode_list_prim_u_8_loose(claveConversacion, serializer);
+          sse_encode_String(conversacion, serializer);
+          sse_encode_i_64(epoca, serializer);
+          sse_encode_String(destinataria, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMensajeriaEnvolverClaveParaConstMeta,
+        argValues: [
+          clavePublica,
+          claveConversacion,
+          conversacion,
+          epoca,
+          destinataria,
+        ],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMensajeriaEnvolverClaveParaConstMeta =>
+      const TaskConstMeta(
+        debugName: "envolver_clave_para",
+        argNames: [
+          "clavePublica",
+          "claveConversacion",
+          "conversacion",
+          "epoca",
+          "destinataria",
+        ],
+      );
+
+  @override
+  bool crateApiCuentasEsPalabraValida({required String palabra}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(palabra, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiCuentasEsPalabraValidaConstMeta,
+        argValues: [palabra],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCuentasEsPalabraValidaConstMeta =>
+      const TaskConstMeta(
+        debugName: "es_palabra_valida",
+        argNames: ["palabra"],
+      );
+
+  @override
   bool crateApiUbicacionFueraDeRuta({
     required PuntoGeo actual,
     required List<PuntoGeo> ruta,
@@ -389,7 +1002,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_box_autoadd_punto_geo(actual, serializer);
           sse_encode_list_punto_geo(ruta, serializer);
           sse_encode_f_64(toleranciaM, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -414,7 +1027,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
@@ -431,6 +1044,88 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "generar_clave", argNames: []);
 
   @override
+  Identidad crateApiMensajeriaGenerarIdentidad({
+    required List<int> claveCuenta,
+    required String usuario,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(claveCuenta, serializer);
+          sse_encode_String(usuario, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_identidad,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMensajeriaGenerarIdentidadConstMeta,
+        argValues: [claveCuenta, usuario],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMensajeriaGenerarIdentidadConstMeta =>
+      const TaskConstMeta(
+        debugName: "generar_identidad",
+        argNames: ["claveCuenta", "usuario"],
+      );
+
+  @override
+  Uint8List crateApiCuentasHashVerificador({required String claveAcceso}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(claveAcceso, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiCuentasHashVerificadorConstMeta,
+        argValues: [claveAcceso],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCuentasHashVerificadorConstMeta =>
+      const TaskConstMeta(
+        debugName: "hash_verificador",
+        argNames: ["claveAcceso"],
+      );
+
+  @override
+  String crateApiMensajeriaHuellaClave({required List<int> clavePublica}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(clavePublica, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMensajeriaHuellaClaveConstMeta,
+        argValues: [clavePublica],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMensajeriaHuellaClaveConstMeta =>
+      const TaskConstMeta(
+        debugName: "huella_clave",
+        argNames: ["clavePublica"],
+      );
+
+  @override
   Future<void> crateApiInicioInitApp() {
     return handler.executeNormal(
       NormalTask(
@@ -439,7 +1134,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 27,
             port: port_,
           );
         },
@@ -468,7 +1163,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(nombre, serializer);
           sse_encode_box_autoadd_punto_geo(punto, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -498,7 +1193,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(nombre, serializer);
           sse_encode_opt_box_autoadd_punto_geo(punto, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -525,7 +1220,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(nombre, serializer);
           sse_encode_opt_box_autoadd_punto_geo(punto, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -550,7 +1245,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(entrada, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -570,6 +1265,91 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  String crateApiCuentasNormalizarUsuario({required String usuario}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(usuario, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 32)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiCuentasNormalizarUsuarioConstMeta,
+        argValues: [usuario],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCuentasNormalizarUsuarioConstMeta =>
+      const TaskConstMeta(
+        debugName: "normalizar_usuario",
+        argNames: ["usuario"],
+      );
+
+  @override
+  Uint8List crateApiMensajeriaNuevaClaveConversacion() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 33)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMensajeriaNuevaClaveConversacionConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMensajeriaNuevaClaveConversacionConstMeta =>
+      const TaskConstMeta(debugName: "nueva_clave_conversacion", argNames: []);
+
+  @override
+  Future<(RegistroCuenta, String)> crateApiCuentasRecuperarCuenta({
+    required RegistroCuenta registro,
+    required List<String> palabras,
+    required String nuevaContrasena,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_registro_cuenta(registro, serializer);
+          sse_encode_list_String(palabras, serializer);
+          sse_encode_String(nuevaContrasena, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 34,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_record_registro_cuenta_string,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiCuentasRecuperarCuentaConstMeta,
+        argValues: [registro, palabras, nuevaContrasena],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCuentasRecuperarCuentaConstMeta =>
+      const TaskConstMeta(
+        debugName: "recuperar_cuenta",
+        argNames: ["registro", "palabras", "nuevaContrasena"],
+      );
+
+  @override
   Future<RegistroEvidencia> crateApiEvidenciaRegistrarEvidencia({
     required TipoEvidencia tipo,
     required List<int> contenido,
@@ -585,7 +1365,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 35,
             port: port_,
           );
         },
@@ -622,7 +1402,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 36,
             port: port_,
           );
         },
@@ -649,7 +1429,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 37)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_reglas_actualizacion,
@@ -666,6 +1446,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "reglas_por_defecto", argNames: []);
 
   @override
+  List<String> crateApiCuentasSugerirPalabras({required String prefijo}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(prefijo, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 38)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiCuentasSugerirPalabrasConstMeta,
+        argValues: [prefijo],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCuentasSugerirPalabrasConstMeta =>
+      const TaskConstMeta(debugName: "sugerir_palabras", argNames: ["prefijo"]);
+
+  @override
   ContactoConfianza crateApiContactosValidarContacto({
     required ContactoConfianza contacto,
   }) {
@@ -674,7 +1477,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_contacto_confianza(contacto, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 39)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_contacto_confianza,
@@ -707,7 +1510,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 40,
             port: port_,
           );
         },
@@ -742,7 +1545,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 41,
             port: port_,
           );
         },
@@ -769,7 +1572,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 42)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -828,6 +1631,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RegistroCuenta dco_decode_box_autoadd_registro_cuenta(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_registro_cuenta(raw);
+  }
+
+  @protected
   ReglasActualizacion dco_decode_box_autoadd_reglas_actualizacion(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_reglas_actualizacion(raw);
@@ -849,6 +1658,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  CuentaNueva dco_decode_cuenta_nueva(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return CuentaNueva(
+      registro: dco_decode_registro_cuenta(arr[0]),
+      palabras: dco_decode_list_String(arr[1]),
+      claveAcceso: dco_decode_String(arr[2]),
+      claveCuenta: dco_decode_list_prim_u_8_strict(arr[3]),
+    );
+  }
+
+  @protected
+  Derivada dco_decode_derivada(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return Derivada(
+      claveAcceso: dco_decode_String(arr[0]),
+      claveEnvoltura: dco_decode_list_prim_u_8_strict(arr[1]),
+    );
+  }
+
+  @protected
   double dco_decode_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
@@ -864,6 +1699,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PlatformInt64 dco_decode_i_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dcoDecodeI64(raw);
+  }
+
+  @protected
+  Identidad dco_decode_identidad(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return Identidad(
+      clavePublica: dco_decode_list_prim_u_8_strict(arr[0]),
+      clavePrivada: dco_decode_list_prim_u_8_strict(arr[1]),
+      clavePrivadaEnvuelta: dco_decode_list_prim_u_8_strict(arr[2]),
+    );
   }
 
   @protected
@@ -916,6 +1764,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  (RegistroCuenta, String) dco_decode_record_registro_cuenta_string(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2) {
+      throw Exception('Expected 2 elements, got ${arr.length}');
+    }
+    return (dco_decode_registro_cuenta(arr[0]), dco_decode_String(arr[1]));
+  }
+
+  @protected
+  RegistroCuenta dco_decode_registro_cuenta(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return RegistroCuenta(
+      version: dco_decode_u_32(arr[0]),
+      usuario: dco_decode_String(arr[1]),
+      claveEnvueltaContrasena: dco_decode_list_prim_u_8_strict(arr[2]),
+      claveEnvueltaPalabras: dco_decode_list_prim_u_8_strict(arr[3]),
+      hashVerificadorPalabras: dco_decode_list_prim_u_8_strict(arr[4]),
+    );
+  }
+
+  @protected
   RegistroEvidencia dco_decode_registro_evidencia(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -946,6 +1821,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TipoEvidencia dco_decode_tipo_evidencia(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return TipoEvidencia.values[raw as int];
+  }
+
+  @protected
+  int dco_decode_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
   }
 
   @protected
@@ -1009,6 +1890,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RegistroCuenta sse_decode_box_autoadd_registro_cuenta(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_registro_cuenta(deserializer));
+  }
+
+  @protected
   ReglasActualizacion sse_decode_box_autoadd_reglas_actualizacion(
     SseDeserializer deserializer,
   ) {
@@ -1036,6 +1925,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  CuentaNueva sse_decode_cuenta_nueva(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_registro = sse_decode_registro_cuenta(deserializer);
+    var var_palabras = sse_decode_list_String(deserializer);
+    var var_claveAcceso = sse_decode_String(deserializer);
+    var var_claveCuenta = sse_decode_list_prim_u_8_strict(deserializer);
+    return CuentaNueva(
+      registro: var_registro,
+      palabras: var_palabras,
+      claveAcceso: var_claveAcceso,
+      claveCuenta: var_claveCuenta,
+    );
+  }
+
+  @protected
+  Derivada sse_decode_derivada(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_claveAcceso = sse_decode_String(deserializer);
+    var var_claveEnvoltura = sse_decode_list_prim_u_8_strict(deserializer);
+    return Derivada(
+      claveAcceso: var_claveAcceso,
+      claveEnvoltura: var_claveEnvoltura,
+    );
+  }
+
+  @protected
   double sse_decode_f_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getFloat64();
@@ -1051,6 +1966,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getPlatformInt64();
+  }
+
+  @protected
+  Identidad sse_decode_identidad(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_clavePublica = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_clavePrivada = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_clavePrivadaEnvuelta = sse_decode_list_prim_u_8_strict(
+      deserializer,
+    );
+    return Identidad(
+      clavePublica: var_clavePublica,
+      clavePrivada: var_clavePrivada,
+      clavePrivadaEnvuelta: var_clavePrivadaEnvuelta,
+    );
   }
 
   @protected
@@ -1130,6 +2060,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  (RegistroCuenta, String) sse_decode_record_registro_cuenta_string(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_field0 = sse_decode_registro_cuenta(deserializer);
+    var var_field1 = sse_decode_String(deserializer);
+    return (var_field0, var_field1);
+  }
+
+  @protected
+  RegistroCuenta sse_decode_registro_cuenta(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_version = sse_decode_u_32(deserializer);
+    var var_usuario = sse_decode_String(deserializer);
+    var var_claveEnvueltaContrasena = sse_decode_list_prim_u_8_strict(
+      deserializer,
+    );
+    var var_claveEnvueltaPalabras = sse_decode_list_prim_u_8_strict(
+      deserializer,
+    );
+    var var_hashVerificadorPalabras = sse_decode_list_prim_u_8_strict(
+      deserializer,
+    );
+    return RegistroCuenta(
+      version: var_version,
+      usuario: var_usuario,
+      claveEnvueltaContrasena: var_claveEnvueltaContrasena,
+      claveEnvueltaPalabras: var_claveEnvueltaPalabras,
+      hashVerificadorPalabras: var_hashVerificadorPalabras,
+    );
+  }
+
+  @protected
   RegistroEvidencia sse_decode_registro_evidencia(
     SseDeserializer deserializer,
   ) {
@@ -1166,6 +2129,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return TipoEvidencia.values[inner];
+  }
+
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint32();
   }
 
   @protected
@@ -1232,6 +2201,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_registro_cuenta(
+    RegistroCuenta self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_registro_cuenta(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_reglas_actualizacion(
     ReglasActualizacion self,
     SseSerializer serializer,
@@ -1254,6 +2232,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_cuenta_nueva(CuentaNueva self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_registro_cuenta(self.registro, serializer);
+    sse_encode_list_String(self.palabras, serializer);
+    sse_encode_String(self.claveAcceso, serializer);
+    sse_encode_list_prim_u_8_strict(self.claveCuenta, serializer);
+  }
+
+  @protected
+  void sse_encode_derivada(Derivada self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.claveAcceso, serializer);
+    sse_encode_list_prim_u_8_strict(self.claveEnvoltura, serializer);
+  }
+
+  @protected
   void sse_encode_f_64(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putFloat64(self);
@@ -1269,6 +2263,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putPlatformInt64(self);
+  }
+
+  @protected
+  void sse_encode_identidad(Identidad self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.clavePublica, serializer);
+    sse_encode_list_prim_u_8_strict(self.clavePrivada, serializer);
+    sse_encode_list_prim_u_8_strict(self.clavePrivadaEnvuelta, serializer);
   }
 
   @protected
@@ -1348,6 +2350,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_record_registro_cuenta_string(
+    (RegistroCuenta, String) self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_registro_cuenta(self.$1, serializer);
+    sse_encode_String(self.$2, serializer);
+  }
+
+  @protected
+  void sse_encode_registro_cuenta(
+    RegistroCuenta self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.version, serializer);
+    sse_encode_String(self.usuario, serializer);
+    sse_encode_list_prim_u_8_strict(self.claveEnvueltaContrasena, serializer);
+    sse_encode_list_prim_u_8_strict(self.claveEnvueltaPalabras, serializer);
+    sse_encode_list_prim_u_8_strict(self.hashVerificadorPalabras, serializer);
+  }
+
+  @protected
   void sse_encode_registro_evidencia(
     RegistroEvidencia self,
     SseSerializer serializer,
@@ -1374,6 +2399,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_tipo_evidencia(TipoEvidencia self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint32(self);
   }
 
   @protected

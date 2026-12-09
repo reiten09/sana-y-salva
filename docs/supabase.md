@@ -1,0 +1,75 @@
+# Instalar Supabase (paso a paso)
+
+Proyecto: `https://woldfwvcgithvzlfsvac.supabase.co`. La URL y la llave
+publicable ya están en `lib/servicios/config_supabase.dart`.
+
+Todo se hace desde el panel de [supabase.com](https://supabase.com/dashboard), sin instalar nada.
+
+## 1. Crear las tablas
+
+1. En el menú izquierdo abre **SQL Editor** y toca **New query**.
+2. Pega todo el contenido de `supabase/migrations/20261209000000_cuentas.sql`.
+3. Toca **Run**. Debe decir *Success. No rows returned*.
+4. En **Table Editor** deben aparecer `cuentas` e `intentos_recuperacion`,
+   ambas con el candado de RLS activado.
+
+## 2. Crear las dos funciones
+
+Repite esto dos veces, una por función:
+
+| Nombre (exacto) | Código |
+|---|---|
+| `crear-cuenta` | `supabase/functions/crear-cuenta/index.ts` |
+| `recuperar-cuenta` | `supabase/functions/recuperar-cuenta/index.ts` |
+
+1. Abre **Edge Functions** → **Deploy a new function** → **Via Editor**.
+2. Escribe el nombre de la tabla de arriba.
+3. Borra el código de ejemplo y pega el código de la función.
+4. Toca **Deploy function**.
+5. Entra a la función → **Details** (o *Settings*) y **apaga
+   "Verify JWT with legacy secret" / "Enforce JWT verification"**. Estas
+   funciones se usan antes de iniciar sesión.
+
+Las funciones leen solas `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`: no hay
+que configurar secretos.
+
+## 3. Ajustar la autenticación
+
+En **Authentication** → **Sign In / Providers**:
+
+- **Allow new users to sign up**: apagado. Las cuentas solo se crean desde
+  `crear-cuenta`, que valida los datos.
+- **Email** → **Confirm email**: apagado.
+
+## 4. Mensajería
+
+En **SQL Editor** ejecuta, en orden, cada archivo (pega todo y toca
+**Run**; si avisa de operaciones destructivas, confirma con **Run query**):
+
+1. `supabase/migrations/20261209010000_mensajeria.sql`
+2. `supabase/migrations/20261209020000_avisos_tiempo_real.sql`
+3. `supabase/migrations/20261209030000_conversaciones_huerfanas.sql`
+
+Ya están instalados en `woldfwvcgithvzlfsvac` (ver `docs/mensajeria.md`).
+Los reportes se revisan en **Table Editor → reportes**.
+
+## Qué NO hacer
+
+- No pongas la llave `service_role` (o `sb_secret_…`) en la app ni la compartas.
+- No apagues RLS en ninguna tabla.
+
+## Estado (9 de diciembre de 2026)
+
+Instalado y probado en el proyecto `woldfwvcgithvzlfsvac` con una cuenta de
+prueba (ya borrada):
+
+| Prueba | Resultado |
+|---|---|
+| Crear cuenta | 201 |
+| Crear el mismo usuario otra vez | 409 "Ese usuario ya existe" |
+| Entrar con la clave de acceso / con una equivocada | 200 / 400 |
+| Leer su propia fila (RLS) | 200, datos correctos |
+| Cambiar el hash del verificador desde la app | 403 (prohibido) |
+| Recuperar con palabras equivocadas | 401 |
+| Recuperar con las palabras correctas + contraseña nueva | 200; la vieja deja de servir y la nueva entra |
+| 6.º intento fallido seguido | 429 (bloqueado) |

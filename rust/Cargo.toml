@@ -9,11 +9,15 @@ crate-type = ["cdylib", "staticlib", "lib"]
 
 [dependencies]
 anyhow = "1.0.105"
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
 chacha20poly1305 = "0.11.0"
 flutter_rust_bridge = "=2.13.0"
 getrandom = "0.4"
 hex = "0.4.3"
+hkdf = "0.13"
 sha2 = "0.11.3"
+x25519-dalek = { version = "3", features = ["static_secrets", "zeroize"] }
+zeroize = "1"
 
 [dev-dependencies]
 criterion = { version = "0.5", default-features = false }
@@ -43,3 +47,10 @@ strip = false
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
+
+# Argon2 (cuentas) sin optimizar tarda decenas de segundos en 64 MiB.
+# Se optimiza también en las compilaciones de depuración de la app.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
