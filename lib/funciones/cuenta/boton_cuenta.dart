@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../sugerencias/pantalla_sugerencias.dart';
 import 'repositorio_cuenta.dart';
 
 /// Menú de la cuenta en la barra superior: muestra el usuario y permite
@@ -74,6 +75,18 @@ class BotonCuenta extends StatelessWidget {
           checked: cuenta.usaBloqueo,
           onTap: () => _cambiarBloqueo(context),
           child: const Text('Pedir huella o patrón al abrir'),
+        ),
+        PopupMenuItem<void>(
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const PantallaSugerencias(),
+            ),
+          ),
+          child: const ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.rate_review_outlined),
+            title: Text('Sugerencias'),
+          ),
         ),
         PopupMenuItem<void>(
           onTap: () => _cerrarSesion(context),
