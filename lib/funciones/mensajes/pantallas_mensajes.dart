@@ -67,12 +67,37 @@ class _PantallaMensajesState extends State<PantallaMensajes> {
               child: _repo.error == null
                   ? const CircularProgressIndicator()
                   : Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(32),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(_repo.error!, textAlign: TextAlign.center),
-                          const SizedBox(height: 16),
+                          CircleAvatar(
+                            radius: 48,
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .primaryContainer,
+                            foregroundColor: Theme.of(context)
+                                .colorScheme
+                                .onPrimaryContainer,
+                            child: const Icon(Icons.forum_outlined, size: 44),
+                          ),
+                          const SizedBox(height: 24),
+                          Text(
+                            'Mensajería no disponible',
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _repo.error!,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyLarge!
+                                .copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                          const SizedBox(height: 24),
                           FilledButton(
                             onPressed: _repo.iniciar,
                             child: const Text('Reintentar'),
@@ -475,14 +500,19 @@ class _PantallaChatState extends State<PantallaChat> {
                           ),
                           margin: const EdgeInsets.symmetric(vertical: 3),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
+                            horizontal: 14,
+                            vertical: 10,
                           ),
                           decoration: BoxDecoration(
                             color: mio
                                 ? esquema.primaryContainer
-                                : esquema.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(14),
+                                : esquema.surfaceContainerHigh,
+                            borderRadius: BorderRadius.only(
+                              topLeft: const Radius.circular(20),
+                              topRight: const Radius.circular(20),
+                              bottomLeft: Radius.circular(mio ? 20 : 6),
+                              bottomRight: Radius.circular(mio ? 6 : 20),
+                            ),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -663,7 +693,10 @@ class _InfoDirecta extends StatelessWidget {
           ),
         ),
         ListTile(
-          leading: const Icon(Icons.report_outlined, color: Colors.red),
+          leading: Icon(
+            Icons.report_outlined,
+            color: Theme.of(context).colorScheme.error,
+          ),
           title: const Text('Reportar'),
           onTap: () => mostrarReporte(context, otra, conversacion: c.id),
         ),
@@ -782,7 +815,10 @@ class _InfoGrupo extends StatelessWidget {
           ),
         const Divider(),
         ListTile(
-          leading: const Icon(Icons.logout, color: Colors.red),
+          leading: Icon(
+            Icons.logout,
+            color: Theme.of(context).colorScheme.error,
+          ),
           title: const Text('Salir del grupo'),
           onTap: () async {
             final ok = await _intentar(

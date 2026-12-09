@@ -7,6 +7,7 @@ import '../../servicios/servicios.dart';
 import '../../src/rust/api/sos.dart';
 import '../contactos/repositorio_contactos.dart';
 import '../perfil/repositorio_perfil.dart';
+import 'boton_sos.dart';
 
 /// Botón de pánico: mantener presionado para enviar la alerta con la
 /// ubicación actual a los contactos de confianza.
@@ -91,15 +92,29 @@ class _PantallaPanicoState extends State<PantallaPanico> {
   @override
   Widget build(BuildContext context) {
     final perfil = RepositorioPerfil.instancia;
+    final tema = Theme.of(context);
+    final texto = tema.textTheme;
+    final c = tema.colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: ListenableBuilder(
-          listenable: perfil,
-          builder: (context, _) => Text(
-            perfil.nombre.isEmpty
-                ? 'Botón de pánico'
-                : 'Hola, ${perfil.nombre}',
-          ),
+        toolbarHeight: 64,
+        title: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(
+                'assets/branding/play_store_512.png',
+                width: 36,
+                height: 36,
+                semanticLabel: 'Sana y Salva',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              'Sana y Salva',
+              style: texto.titleMedium!.copyWith(letterSpacing: 0.2),
+            ),
+          ],
         ),
         actions: [
           IconButton(
@@ -115,49 +130,121 @@ class _PantallaPanicoState extends State<PantallaPanico> {
             icon: const Icon(Icons.person_outline),
             onPressed: _editarNombre,
           ),
+          const SizedBox(width: 8),
         ],
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Mantén presionado para pedir ayuda',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 32),
-              GestureDetector(
-                onLongPress: _activarSos,
-                child: Container(
-                  width: 200,
-                  height: 200,
-                  decoration: BoxDecoration(
-                    color: _enviando
-                        ? colorEmergencia.withValues(alpha: 0.6)
-                        : colorEmergencia,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: _enviando
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text(
-                          'SOS',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 48,
-                            fontWeight: FontWeight.bold,
+      body: LayoutBuilder(
+        builder: (context, limites) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: limites.maxHeight - 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ListenableBuilder(
+                      listenable: perfil,
+                      builder: (context, _) => Text(
+                        perfil.nombre.isEmpty
+                            ? 'Estamos contigo.'
+                            : 'Hola, ${perfil.nombre}.',
+                        style: texto.displaySmall,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Si estás en peligro, mantén presionado el botón. '
+                      'Avisaremos a tus contactos de confianza con tu ubicación.',
+                      style: texto.bodyLarge!.copyWith(
+                        color: c.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                Center(
+                  child: BotonSos(enviando: _enviando, alActivar: _activarSos),
+                ),
+                const SizedBox(height: 24),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  child: _estado == null
+                      ? ListenableBuilder(
+                          key: const ValueKey('contactos'),
+                          listenable: RepositorioContactos.instancia,
+                          builder: (context, _) => _Aviso(
+                            icono: Icons.shield_outlined,
+                            texto: _resumenContactos(
+                              RepositorioContactos.instancia.contactos.length,
+                            ),
                           ),
+                        )
+                      : _Aviso(
+                          key: ValueKey(_estado),
+                          icono: _enviando
+                              ? Icons.my_location
+                              : Icons.info_outline,
+                          texto: _estado!,
+                          destacado: true,
                         ),
                 ),
-              ),
-              if (_estado != null) ...[
-                const SizedBox(height: 24),
-                Text(_estado!, textAlign: TextAlign.center),
               ],
-            ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+
+  static String _resumenContactos(int n) => switch (n) {
+    0 => 'Aún no tienes contactos de confianza. Agrégalos en Contactos.',
+    1 => 'La alerta llegará a 1 contacto de confianza.',
+    _ => 'La alerta llegará a $n contactos de confianza.',
+  };
+}
+
+/// Tarjeta con un ícono y un texto, bajo el botón SOS.
+class _Aviso extends StatelessWidget {
+  const _Aviso({
+    super.key,
+    required this.icono,
+    required this.texto,
+    this.destacado = false,
+  });
+
+  final IconData icono;
+  final String texto;
+  final bool destacado;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final fondo = destacado ? c.primaryContainer : c.surfaceContainerLow;
+    final frente = destacado ? c.onPrimaryContainer : c.onSurfaceVariant;
+    return Semantics(
+      liveRegion: destacado,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        decoration: BoxDecoration(
+          color: fondo,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          children: [
+            Icon(icono, color: frente),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                texto,
+                style: Theme.of(context).textTheme.bodyMedium!
+                    .copyWith(color: frente),
+              ),
+            ),
+          ],
         ),
       ),
     );
