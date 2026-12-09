@@ -10,6 +10,7 @@ import '../../servicios/servicios.dart';
 import '../../servicios/servidor_cuentas.dart';
 import '../../src/rust/api/mensajeria.dart';
 import '../cuenta/repositorio_cuenta.dart';
+import 'contenido.dart';
 import 'modelos.dart';
 
 /// Mensajería cifrada de extremo a extremo.
@@ -45,6 +46,10 @@ class RepositorioMensajes extends ChangeNotifier {
   List<Solicitud> solicitudes = [];
   List<Conversacion> conversaciones = [];
   final _mensajes = <String, List<Mensaje>>{};
+
+  /// conversación → mensaje → usuaria → (id de la reacción, emoji).
+  final _reacciones = <String, Map<int, Map<String, (int, String)>>>{};
+  int _locales = 0;
   final _claves = <String, Uint8List>{}; // "conversación/época" → clave
 
   /// Huella de la clave pública de cada contacto la primera vez que se vio.
@@ -59,12 +64,102 @@ class RepositorioMensajes extends ChangeNotifier {
 
   String nombreDe(String id) => perfiles[id]?.usuario ?? '…';
 
+  /// Reacciones a un mensaje: emoji → quiénes (en orden de llegada).
+  Map<String, List<String>> reaccionesDe(String conversacion, int mensaje) {
+    final r = _reacciones[conversacion]?[mensaje];
+    if (r == null) return const {};
+    final porEmoji = <String, List<String>>{};
+    final orden = r.entries.toList()
+      ..sort((a, b) => a.value.$1.compareTo(b.value.$1));
+    for (final e in orden) {
+      if (e.value.$2.isEmpty) continue;
+      (porEmoji[e.value.$2] ??= []).add(e.key);
+    }
+    return porEmoji;
+  }
+
+  String? miReaccion(String conversacion, int mensaje) {
+    final e = _reacciones[conversacion]?[mensaje]?[_yo]?.$2;
+    return (e == null || e.isEmpty) ? null : e;
+  }
+
+  /// Estado de un mensaje mío: enviando, enviado, leído por alguna o por
+  /// todas las demás.
+  Lectura lecturaDe(Conversacion c, Mensaje m) {
+    if (m.estado == EstadoEnvio.enviando) return Lectura.enviando;
+    if (m.estado == EstadoEnvio.fallido) return Lectura.fallido;
+    final otras = c.ids.where((i) => i != _yo).toList();
+    if (otras.isEmpty) return Lectura.enviado;
+    final leyeron = otras.where((o) => (c.lecturas[o] ?? 0) >= m.id).length;
+    if (leyeron == otras.length) return Lectura.leido;
+    return leyeron > 0 ? Lectura.leidoPorAlguna : Lectura.enviado;
+  }
+
+  /// `true` si hay mensajes de otras que no he leído.
+  bool tieneNoLeidos(Conversacion c) {
+    final ultimo = c.ultimo;
+    return ultimo != null &&
+        ultimo.de != _yo &&
+        ultimo.id > (c.lecturas[_yo] ?? 0);
+  }
+
+  /// Texto corto para la lista de chats.
+  String vistaPrevia(Conversacion c) {
+    final m = c.ultimo;
+    if (m == null) {
+      return c.esGrupo
+          ? '${c.integrantes.length} personas'
+          : 'Chat cifrado de extremo a extremo';
+    }
+    final texto = (m.texto ?? m.error ?? '').replaceAll('\n', ' ');
+    if (m.de == _yo) return 'Tú: $texto';
+    return c.esGrupo ? '${nombreDe(m.de)}: $texto' : texto;
+  }
+
   bool estaVerificada(String id) => _verificadas.contains(id);
 
   String tituloDe(Conversacion c) {
     if (c.esGrupo) return c.nombre ?? 'Grupo';
     final otra = c.ids.firstWhere((i) => i != _yo, orElse: () => '');
     return nombreDe(otra);
+  }
+
+  /// Datos de ejemplo sin servidor, solo para las capturas de diseño.
+  bool _demo = false;
+
+  @visibleForTesting
+  void cargarDemo({
+    required String yo,
+    required List<Perfil> perfiles,
+    required List<Conversacion> conversaciones,
+    required Map<String, List<Mensaje>> mensajes,
+    Map<String, Map<int, Map<String, String>>> reacciones = const {},
+  }) {
+    _demo = true;
+    _yo = yo;
+    _clavePrivada = Uint8List(32);
+    _iniciando = Future.value();
+    for (final p in perfiles) {
+      this.perfiles[p.id] = p;
+    }
+    contactos = [
+      for (final p in perfiles)
+        if (p.id != yo) p.id,
+    ];
+    this.conversaciones = conversaciones;
+    _mensajes
+      ..clear()
+      ..addAll(mensajes);
+    var n = 0;
+    _reacciones.clear();
+    reacciones.forEach((conv, porMensaje) {
+      porMensaje.forEach((m, porUsuaria) {
+        porUsuaria.forEach((u, e) {
+          ((_reacciones[conv] ??= {})[m] ??= {})[u] = (n++, e);
+        });
+      });
+    });
+    notifyListeners();
   }
 
   // ------------------------------------------------------------ inicio
@@ -166,6 +261,8 @@ class RepositorioMensajes extends ChangeNotifier {
     _iniciando = null;
     perfiles.clear();
     _mensajes.clear();
+    _reacciones.clear();
+    _leer?.cancel();
     _claves.clear();
     contactos = [];
     bloqueadas = [];
@@ -212,6 +309,23 @@ class RepositorioMensajes extends ChangeNotifier {
               lista.removeWhere((m) => m.id == id);
             }
             notifyListeners();
+          },
+        )
+        // Alguien leyó: se actualiza el visto sin recargar todo.
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'lecturas',
+          callback: (p) {
+            final f = p.newRecord;
+            final c = conversacion(f['conversacion'] as String? ?? '');
+            final hasta = f['hasta'];
+            if (c == null || hasta is! int) return;
+            final u = f['usuaria'] as String;
+            if (hasta > (c.lecturas[u] ?? 0)) {
+              c.lecturas[u] = hasta;
+              notifyListeners();
+            }
           },
         )
         // Cambios de contactos, solicitudes, bloqueos o grupos: el servidor
@@ -293,14 +407,25 @@ class RepositorioMensajes extends ChangeNotifier {
     // Sube la conversación al principio de la lista.
     conversaciones = [conv, ...conversaciones.where((c) => c.id != convId)];
     final lista = _mensajes[convId];
-    if (lista == null || lista.any((m) => m.id == fila['id'])) {
-      notifyListeners();
-      return;
-    }
+    if (lista != null && lista.any((m) => m.id == fila['id'])) return;
     if (!_claves.containsKey('$convId/${fila['epoca']}')) await recargar();
-    lista.add(_descifrar(fila));
-    lista.sort((a, b) => a.id.compareTo(b.id));
+    final m = _procesar(fila);
+    final id = fila['id'] as int;
+    if (id > conv.ultimoId) conv.ultimoId = id;
+    if (m != null) {
+      if (id >= (conv.ultimo?.id ?? 0)) conv.ultimo = m;
+      if (lista != null) {
+        lista.add(m);
+        lista.sort(_orden);
+      }
+    }
     notifyListeners();
+  }
+
+  /// Los míos que aún se envían (id negativo) van al final.
+  static int _orden(Mensaje a, Mensaje b) {
+    if ((a.id < 0) != (b.id < 0)) return a.id < 0 ? 1 : -1;
+    return a.id < 0 ? b.id.compareTo(a.id) : a.id.compareTo(b.id);
   }
 
   // ------------------------------------------------------------ carga
@@ -383,8 +508,23 @@ class RepositorioMensajes extends ChangeNotifier {
         // Sobre dañado o falso: los mensajes de esa época no se podrán leer.
       }
     }
+    final porId = {for (final f in e['conversaciones'] as List) f['id']: f};
     for (final c in convs) {
       if (c.esGrupo) c.nombre = _descifrarNombre(c);
+      final f = porId[c.id] as Map;
+      for (final l in (f['lecturas'] as List?) ?? const []) {
+        c.lecturas[l['usuaria'] as String] = l['hasta'] as int;
+      }
+      // Lo leído en este teléfono que aún no llega al servidor.
+      final mio = conversacion(c.id)?.lecturas[_yo] ?? 0;
+      if (mio > (c.lecturas[_yo] ?? 0)) c.lecturas[_yo!] = mio;
+      for (final u in (f['ultimos'] as List?) ?? const []) {
+        final fila = (u as Map).cast<String, dynamic>();
+        final id = fila['id'] as int;
+        if (id > c.ultimoId) c.ultimoId = id;
+        final m = _procesar(fila, aplicarReacciones: false);
+        if (m != null && id >= (c.ultimo?.id ?? 0)) c.ultimo = m;
+      }
     }
     conversaciones = convs;
     for (final f in e['perfiles'] as List) {
@@ -467,8 +607,9 @@ class RepositorioMensajes extends ChangeNotifier {
   }
 
   /// Mensajes de una conversación (los más recientes, del más viejo al
-  /// más nuevo).
-  Future<void> cargarMensajes(String conversacion, {int limite = 100}) async {
+  /// más nuevo). Incluye las reacciones, que viajan como mensajes.
+  Future<void> cargarMensajes(String conversacion, {int limite = 300}) async {
+    if (_demo) return;
     final filas =
         (await _c
                 .from('mensajes')
@@ -481,42 +622,96 @@ class RepositorioMensajes extends ChangeNotifier {
     if (filas.any((f) => !_claves.containsKey('$conversacion/${f['epoca']}'))) {
       await recargar();
     }
-    _mensajes[conversacion] = [for (final f in filas.reversed) _descifrar(f)];
+    _reacciones.remove(conversacion);
+    final pendientes = (_mensajes[conversacion] ?? const <Mensaje>[]).where(
+      (m) => m.id < 0,
+    );
+    _mensajes[conversacion] = [
+      for (final f in filas.reversed) ?_procesar(f),
+      ...pendientes,
+    ];
     notifyListeners();
   }
 
-  Mensaje _descifrar(Map<String, dynamic> f) {
+  /// Descifra una fila. Las reacciones se aplican y devuelven `null`.
+  Mensaje? _procesar(Map<String, dynamic> f, {bool aplicarReacciones = true}) {
     final conv = f['conversacion'] as String;
     final epoca = f['epoca'] as int;
     final de = f['de'] as String;
+    final id = f['id'] as int;
     final clave = _claves['$conv/$epoca'];
-    String? texto;
-    String? error;
-    if (bloqueadas.contains(de)) {
-      error = 'Mensaje de una usuaria bloqueada';
-    } else if (clave == null) {
-      error = 'No se pudo descifrar este mensaje';
-    } else {
-      try {
-        texto = descifrarMensaje(
-          claveConversacion: clave,
-          cifrado: base64Decode(f['cifrado'] as String),
-          conversacion: conv,
-          epoca: epoca,
-          remitente: de,
-        );
-      } catch (_) {
-        error = 'No se pudo descifrar este mensaje';
-      }
-    }
-    return Mensaje(
-      id: f['id'] as int,
+    Mensaje fallo(String error) => Mensaje(
+      id: id,
       conversacion: conv,
       de: de,
       creado: DateTime.parse(f['creado_en'] as String).toLocal(),
-      texto: texto,
       error: error,
     );
+    if (clave == null) return fallo('No se pudo descifrar este mensaje');
+    final String claro;
+    try {
+      claro = descifrarMensaje(
+        claveConversacion: clave,
+        cifrado: base64Decode(f['cifrado'] as String),
+        conversacion: conv,
+        epoca: epoca,
+        remitente: de,
+      );
+    } catch (_) {
+      return fallo('No se pudo descifrar este mensaje');
+    }
+    switch (Contenido.leer(claro)) {
+      case Reaccion(:final mensaje, :final emoji):
+        if (aplicarReacciones && !bloqueadas.contains(de)) {
+          final porUsuaria = (_reacciones[conv] ??= {})[mensaje] ??= {};
+          final previa = porUsuaria[de];
+          if (previa == null || previa.$1 <= id) porUsuaria[de] = (id, emoji);
+        }
+        return null;
+      case Desconocido():
+        return null;
+      case Texto(:final texto):
+        if (bloqueadas.contains(de)) {
+          return fallo('Mensaje de una usuaria bloqueada');
+        }
+        return Mensaje(
+          id: id,
+          conversacion: conv,
+          de: de,
+          creado: DateTime.parse(f['creado_en'] as String).toLocal(),
+          texto: texto,
+        );
+    }
+  }
+
+  // ------------------------------------------------------------ leído
+
+  Timer? _leer;
+
+  /// Marca como leído todo lo que hay en la conversación (lo llama la
+  /// pantalla del chat). Se agrupa para no llamar al servidor por cada
+  /// mensaje.
+  void marcarLeido(String conversacion) {
+    final c = this.conversacion(conversacion);
+    final yo = _yo;
+    if (c == null || yo == null) return;
+    var hasta = c.ultimoId;
+    for (final m in mensajesDe(conversacion)) {
+      if (m.id > hasta) hasta = m.id;
+    }
+    if (hasta <= (c.lecturas[yo] ?? 0)) return;
+    c.lecturas[yo] = hasta;
+    notifyListeners();
+    _leer?.cancel();
+    if (_demo) return;
+    _leer = Timer(const Duration(milliseconds: 600), () {
+      _c
+          .rpc(
+            'marcar_leido',
+            params: {'p_conversacion': conversacion, 'p_hasta': hasta},
+          )
+          .then((_) {}, onError: (_) {});
+    });
   }
 
   // ------------------------------------------------------------ contactos
@@ -565,6 +760,7 @@ class RepositorioMensajes extends ChangeNotifier {
 
   void _volverADescifrar() {
     for (final c in _mensajes.keys.toList()) {
+      _reacciones.remove(c);
       cargarMensajes(c).ignore();
     }
   }
@@ -830,9 +1026,85 @@ class RepositorioMensajes extends ChangeNotifier {
     await recargar();
   }
 
-  /// Cifra y envía un mensaje. Si alguien salió del grupo, primero rota la
-  /// clave para que quien salió no pueda leerlo.
+  /// Envía un texto. Aparece al instante como "enviando" y cambia a
+  /// enviado (o fallido, con opción de reintentar) cuando responde el
+  /// servidor.
   Future<void> enviar(String conversacion, String texto) async {
+    final provisorio = Mensaje(
+      id: -(++_locales),
+      conversacion: conversacion,
+      de: yo,
+      creado: DateTime.now(),
+      texto: texto,
+      estado: EstadoEnvio.enviando,
+    );
+    (_mensajes[conversacion] ??= []).add(provisorio);
+    notifyListeners();
+    try {
+      final fila = await _enviarCifrado(conversacion, Texto(texto).escribir());
+      _mensajes[conversacion]?.remove(provisorio);
+      await _mensajeNuevo(fila);
+      notifyListeners();
+    } catch (e) {
+      final lista = _mensajes[conversacion];
+      final i = lista?.indexOf(provisorio) ?? -1;
+      if (i >= 0) {
+        lista![i] = Mensaje(
+          id: provisorio.id,
+          conversacion: conversacion,
+          de: yo,
+          creado: provisorio.creado,
+          texto: texto,
+          estado: EstadoEnvio.fallido,
+        );
+      }
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  /// Vuelve a enviar un mensaje que falló.
+  Future<void> reintentar(Mensaje m) {
+    _mensajes[m.conversacion]?.remove(m);
+    return enviar(m.conversacion, m.texto ?? '');
+  }
+
+  /// Quita de la pantalla un mensaje que no se pudo enviar.
+  void descartar(Mensaje m) {
+    _mensajes[m.conversacion]?.remove(m);
+    notifyListeners();
+  }
+
+  /// Pone, cambia o quita (si es el mismo emoji) mi reacción a un mensaje.
+  /// Va cifrada como un mensaje más.
+  Future<void> reaccionar(Mensaje m, String emoji) async {
+    final conv = m.conversacion;
+    final porUsuaria = (_reacciones[conv] ??= {})[m.id] ??= {};
+    final previa = porUsuaria[yo];
+    final nuevo = previa?.$2 == emoji ? '' : emoji;
+    porUsuaria[yo] = (previa?.$1 ?? 0, nuevo);
+    notifyListeners();
+    try {
+      final fila = await _enviarCifrado(conv, Reaccion(m.id, nuevo).escribir());
+      _procesar(fila);
+      notifyListeners();
+    } catch (_) {
+      if (previa == null) {
+        porUsuaria.remove(yo);
+      } else {
+        porUsuaria[yo] = previa;
+      }
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  /// Cifra y guarda en el servidor. Si alguien salió del grupo, primero rota
+  /// la clave para que quien salió no pueda leerlo.
+  Future<Map<String, dynamic>> _enviarCifrado(
+    String conversacion,
+    String claro,
+  ) async {
     for (var intento = 0; ; intento++) {
       var c = this.conversacion(conversacion);
       if (c == null) {
@@ -850,13 +1122,13 @@ class RepositorioMensajes extends ChangeNotifier {
       }
       final cifrado = cifrarMensaje(
         claveConversacion: clave,
-        texto: texto,
+        texto: claro,
         conversacion: conversacion,
         epoca: c.epoca,
         remitente: yo,
       );
       try {
-        final fila = await _c
+        return await _c
             .from('mensajes')
             .insert({
               'conversacion': conversacion,
@@ -865,8 +1137,6 @@ class RepositorioMensajes extends ChangeNotifier {
             })
             .select()
             .single();
-        await _mensajeNuevo(fila);
-        return;
       } on PostgrestException catch (e) {
         // RLS rechaza: cambió la época, alguien salió, o hay un bloqueo.
         if (intento >= 1 || e.code != '42501') {

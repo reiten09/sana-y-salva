@@ -3,7 +3,8 @@
 Las usuarias se agregan por su **nombre de usuario exacto**, aceptan o
 rechazan solicitudes y conversan en **chats 1:1 o grupos** (de 2 a 50
 personas). Todo va cifrado de extremo a extremo: Supabase solo guarda texto
-cifrado. También se puede **bloquear** y **reportar**.
+cifrado. También se puede **bloquear** y **reportar**, **reaccionar** con
+emojis y ver si el mensaje se **leyó**.
 
 ## Dónde está cada cosa
 
@@ -16,6 +17,28 @@ cifrado. También se puede **bloquear** y **reportar**.
 | Avisos en tiempo real | `supabase/migrations/20261209020000_avisos_tiempo_real.sql` |
 | Limpieza de grupos vacíos | `supabase/migrations/20261209030000_conversaciones_huerfanas.sql` |
 | Estado en una llamada | `supabase/migrations/20261209040000_estado_mensajeria.sql` |
+| Leído y vista previa | `supabase/migrations/20261209060000_lecturas_y_vista_previa.sql` |
+| Reacciones (formato) | `lib/funciones/mensajes/contenido.dart` |
+
+## Reacciones y leído
+
+- **Reacciones**: se mantiene presionado un mensaje (o doble toque para ❤️)
+  y se elige ❤️ 👍 😂 😮 😢 🙏. Tocar la reacción debajo del mensaje la
+  pone o la quita. Cada persona tiene una reacción por mensaje.
+- Una reacción viaja como un **mensaje cifrado más** (con la misma clave,
+  relleno y datos asociados), así que el servidor no puede distinguir una
+  reacción de un texto corto ni saber a qué mensaje responde. No hay tabla
+  nueva ni se revela nada que antes no se supiera.
+- **Leído**: un visto = enviado, dos vistos = leído por todas (en grupos,
+  dos vistos tenues = leído por algunas). La tabla `lecturas` guarda hasta
+  qué id de mensaje leyó cada integrante; solo la ven las integrantes y
+  llega por tiempo real. Revela al servidor *cuándo* se abrió un chat, igual
+  que cualquier app con confirmación de lectura.
+- La lista de chats muestra el último mensaje (descifrado en el teléfono),
+  la hora y un punto si hay mensajes sin leer.
+- Capturas del diseño: `flutter test test/capturas --update-goldens`
+  (con `cd rust && cargo build` antes) genera `test/capturas/salida/8-*`,
+  `9-*` y `10-*`.
 
 ## Usuario único
 
@@ -107,6 +130,10 @@ por conversación y época:
 | Reportar; leer la tabla de reportes desde la app | OK / sin permiso |
 | Sin sesión: llamar funciones o leer mensajes | 401 |
 | Tiempo real: mensaje del grupo / chat privado ajeno / avisos ajenos | llega / no llega / no llega |
+| Marcar leído: integrante / extraña / volver a un id anterior | OK / rechazado / no retrocede |
+| Leído en tiempo real: la otra persona / una extraña | llega en ~370 ms / no llega |
+| Leer `lecturas` como extraña | 0 filas |
+| `estado_mensajeria` con los 5 últimos mensajes y lecturas | OK, ~280 ms |
 
 ## Velocidad
 

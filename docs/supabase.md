@@ -50,6 +50,7 @@ En **SQL Editor** ejecuta, en orden, cada archivo (pega todo y toca
 2. `supabase/migrations/20261209020000_avisos_tiempo_real.sql`
 3. `supabase/migrations/20261209030000_conversaciones_huerfanas.sql`
 4. `supabase/migrations/20261209040000_estado_mensajeria.sql`
+5. `supabase/migrations/20261209060000_lecturas_y_vista_previa.sql`
 
 Ya están instalados en `woldfwvcgithvzlfsvac` (ver `docs/mensajeria.md`).
 Los reportes se revisan en **Table Editor → reportes**.

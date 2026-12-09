@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/componentes.dart';
 import '../cuenta/repositorio_cuenta.dart';
+import 'contenido.dart';
 import 'modelos.dart';
 import 'repositorio_mensajes.dart';
 
@@ -155,7 +157,7 @@ class _ListaChats extends StatelessWidget {
     final convs = _repo.conversaciones;
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.group_add),
+        icon: const Icon(Icons.group_add_outlined),
         label: const Text('Nuevo grupo'),
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const PantallaNuevoGrupo()),
@@ -164,36 +166,204 @@ class _ListaChats extends StatelessWidget {
       body: convs.isEmpty
           ? ListView(
               children: const [
-                Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Text(
-                    'Aún no tienes chats.\n\nAgrega a alguien por su usuario en '
-                    '"Contactos" y, cuando acepte, toca su nombre para escribirle.',
-                    textAlign: TextAlign.center,
+                SizedBox(
+                  height: 480,
+                  child: EstadoVacio(
+                    icono: Icons.forum_outlined,
+                    titulo: 'Aún no tienes chats',
+                    texto:
+                        'Agrega a alguien por su usuario en "Contactos" y, '
+                        'cuando acepte, toca su nombre para escribirle.',
                   ),
                 ),
               ],
             )
-          : ListView.builder(
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(0, 8, 0, 96),
               itemCount: convs.length,
-              itemBuilder: (context, i) {
-                final c = convs[i];
-                return ListTile(
-                  leading: CircleAvatar(
-                    child: Icon(c.esGrupo ? Icons.group : Icons.person),
-                  ),
-                  title: Text(_repo.tituloDe(c)),
-                  subtitle: Text(
-                    c.esGrupo
-                        ? '${c.integrantes.length} personas'
-                        : 'Chat cifrado',
-                  ),
-                  trailing: Text(_hora(c.actualizada.toLocal())),
-                  onTap: () => abrirChat(context, c.id),
-                );
-              },
+              separatorBuilder: (_, _) =>
+                  const Divider(height: 1, indent: 84, endIndent: 20),
+              itemBuilder: (context, i) => _FilaChat(convs[i]),
             ),
     );
+  }
+}
+
+class _FilaChat extends StatelessWidget {
+  const _FilaChat(this.c);
+
+  final Conversacion c;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final esquema = tema.colorScheme;
+    final noLeido = _repo.tieneNoLeidos(c);
+    final cuando = c.ultimo?.creado ?? c.actualizada.toLocal();
+    return InkWell(
+      onTap: () => abrirChat(context, c.id),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+        child: Row(
+          children: [
+            _AvatarChat(c, radio: 26),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _repo.tituloDe(c),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: tema.textTheme.titleMedium,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _horaCorta(cuando),
+                        style: tema.textTheme.labelSmall!.copyWith(
+                          color: noLeido
+                              ? esquema.primary
+                              : esquema.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      if (c.ultimo case final m? when m.de == _repo.yo) ...[
+                        _IconoLectura(_repo.lecturaDe(c, m), tam: 16),
+                        const SizedBox(width: 4),
+                      ],
+                      Expanded(
+                        child: Text(
+                          _repo.vistaPrevia(c),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: tema.textTheme.bodyMedium!.copyWith(
+                            color: noLeido
+                                ? esquema.onSurface
+                                : esquema.onSurfaceVariant,
+                            fontWeight: noLeido ? FontWeight.w700 : null,
+                          ),
+                        ),
+                      ),
+                      if (noLeido)
+                        Container(
+                          margin: const EdgeInsets.only(left: 8),
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: esquema.primary,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AvatarChat extends StatelessWidget {
+  const _AvatarChat(this.c, {this.radio = 24});
+
+  final Conversacion c;
+  final double radio;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!c.esGrupo) {
+      return AvatarIniciales(nombre: _repo.tituloDe(c), radio: radio);
+    }
+    final esquema = Theme.of(context).colorScheme;
+    return CircleAvatar(
+      radius: radio,
+      backgroundColor: esquema.tertiaryContainer,
+      foregroundColor: esquema.onTertiaryContainer,
+      child: Icon(Icons.groups_2_outlined, size: radio),
+    );
+  }
+}
+
+/// Hora para la lista: "14:05", "Ayer", "lun" o "03/12".
+String _horaCorta(DateTime t) {
+  final hoy = DateUtils.dateOnly(DateTime.now());
+  final dia = DateUtils.dateOnly(t);
+  final dias = hoy.difference(dia).inDays;
+  String dos(int n) => n.toString().padLeft(2, '0');
+  if (dias == 0) return '${dos(t.hour)}:${dos(t.minute)}';
+  if (dias == 1) return 'Ayer';
+  if (dias < 7) {
+    return const ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'][t.weekday -
+        1];
+  }
+  return '${dos(t.day)}/${dos(t.month)}';
+}
+
+/// Separador de día dentro del chat: "Hoy", "Ayer" o "lunes 7 de diciembre".
+String _dia(DateTime t) {
+  final hoy = DateUtils.dateOnly(DateTime.now());
+  final dias = hoy.difference(DateUtils.dateOnly(t)).inDays;
+  if (dias == 0) return 'Hoy';
+  if (dias == 1) return 'Ayer';
+  const semana = [
+    'lunes',
+    'martes',
+    'miércoles',
+    'jueves',
+    'viernes',
+    'sábado',
+    'domingo',
+  ];
+  const meses = [
+    'enero',
+    'febrero',
+    'marzo',
+    'abril',
+    'mayo',
+    'junio',
+    'julio',
+    'agosto',
+    'septiembre',
+    'octubre',
+    'noviembre',
+    'diciembre',
+  ];
+  final base = '${semana[t.weekday - 1]} ${t.day} de ${meses[t.month - 1]}';
+  return t.year == hoy.year ? base : '$base de ${t.year}';
+}
+
+/// Reloj (enviando), un visto (enviado), dos vistos (leído) o un aviso.
+class _IconoLectura extends StatelessWidget {
+  const _IconoLectura(this.lectura, {this.tam = 15, this.color});
+
+  final Lectura lectura;
+  final double tam;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    final base = color ?? esquema.onSurfaceVariant;
+    final (icono, tono, texto) = switch (lectura) {
+      Lectura.enviando => (Icons.schedule, base, 'Enviando'),
+      Lectura.fallido => (Icons.error_outline, esquema.error, 'No se envió'),
+      Lectura.enviado => (Icons.done, base, 'Enviado'),
+      Lectura.leidoPorAlguna => (Icons.done_all, base, 'Leído por algunas'),
+      Lectura.leido => (Icons.done_all, color ?? esquema.tertiary, 'Leído'),
+    };
+    return Icon(icono, size: tam, color: tono, semanticLabel: texto);
   }
 }
 
@@ -247,7 +417,7 @@ class _ListaContactos extends StatelessWidget {
             ),
           for (final id in _repo.contactos)
             ListTile(
-              leading: const CircleAvatar(child: Icon(Icons.person)),
+              leading: AvatarIniciales(nombre: _repo.nombreDe(id)),
               title: Text(_repo.nombreDe(id)),
               subtitle: _repo.clavesCambiadas.contains(id)
                   ? const Text('⚠ Su clave cambió: verifica el código')
@@ -336,7 +506,7 @@ class _ListaSolicitudes extends StatelessWidget {
           const ListTile(subtitle: Text('No tienes solicitudes nuevas.')),
         for (final s in recibidas)
           ListTile(
-            leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+            leading: AvatarIniciales(nombre: _repo.nombreDe(s.de)),
             title: Text(_repo.nombreDe(s.de)),
             subtitle: Text('Quiere agregarte · ${_hora(s.creada.toLocal())}'),
             trailing: Row(
@@ -399,33 +569,46 @@ class PantallaChat extends StatefulWidget {
 
 class _PantallaChatState extends State<PantallaChat> {
   final _texto = TextEditingController();
-  bool _enviando = false;
+  bool _cargando = true;
 
   @override
   void initState() {
     super.initState();
-    _repo.cargarMensajes(widget.conversacion).catchError((Object e) {
-      if (mounted) _aviso(context, mensajeErrorMensajes(e));
-    });
+    _texto.addListener(() => setState(() {}));
+    _repo.addListener(_marcarLeido);
+    _repo
+        .cargarMensajes(widget.conversacion)
+        .then((_) => _marcarLeido())
+        .catchError((Object e) {
+          if (mounted) _aviso(context, mensajeErrorMensajes(e));
+        })
+        .whenComplete(() {
+          if (mounted) setState(() => _cargando = false);
+        });
+  }
+
+  /// Mientras el chat está abierto, todo lo que llega queda leído.
+  void _marcarLeido() {
+    if (!mounted || _cargando) return;
+    _repo.marcarLeido(widget.conversacion);
   }
 
   @override
   void dispose() {
+    _repo.removeListener(_marcarLeido);
     _texto.dispose();
     super.dispose();
   }
 
-  Future<void> _enviar() async {
-    final texto = _texto.text;
-    if (texto.trim().isEmpty || _enviando) return;
-    setState(() => _enviando = true);
-    final ok = await _intentar(
-      context,
-      () => _repo.enviar(widget.conversacion, texto),
-    );
-    if (!mounted) return;
-    setState(() => _enviando = false);
-    if (ok) _texto.clear();
+  void _enviar() {
+    final texto = _texto.text.trim();
+    if (texto.isEmpty) return;
+    _texto.clear();
+    // El mensaje aparece al instante; si falla, queda marcado para
+    // reintentar.
+    _repo.enviar(widget.conversacion, texto).catchError((Object e) {
+      if (mounted) _aviso(context, mensajeErrorMensajes(e));
+    });
   }
 
   @override
@@ -437,27 +620,65 @@ class _PantallaChatState extends State<PantallaChat> {
         if (c == null) {
           return Scaffold(
             appBar: AppBar(),
-            body: const Center(
-              child: Text('Ya no estás en esta conversación.'),
+            body: const EstadoVacio(
+              icono: Icons.forum_outlined,
+              titulo: 'Conversación no disponible',
+              texto: 'Ya no estás en esta conversación.',
             ),
           );
         }
-        final mensajes = _repo.mensajesDe(c.id).reversed.toList();
-        final otra = c.esGrupo ? null : c.ids.firstWhere((i) => i != _repo.yo);
+        final tema = Theme.of(context);
+        final mensajes = _repo.mensajesDe(c.id);
+        final otra = c.esGrupo
+            ? null
+            : c.ids.firstWhere((i) => i != _repo.yo, orElse: () => '');
         final bloqueada = otra != null && _repo.bloqueadas.contains(otra);
-        final esquema = Theme.of(context).colorScheme;
+        void abrirInfo() => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => PantallaInfoChat(conversacion: c.id),
+          ),
+        );
         return Scaffold(
           appBar: AppBar(
-            title: Text(_repo.tituloDe(c)),
+            titleSpacing: 0,
+            title: InkWell(
+              onTap: abrirInfo,
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                child: Row(
+                  children: [
+                    _AvatarChat(c, radio: 19),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _repo.tituloDe(c),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: tema.textTheme.titleMedium,
+                          ),
+                          Text(
+                            c.esGrupo
+                                ? '${c.integrantes.length} personas · cifrado'
+                                : 'Cifrado de extremo a extremo',
+                            style: tema.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             actions: [
               IconButton(
                 tooltip: 'Información',
                 icon: const Icon(Icons.info_outline),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => PantallaInfoChat(conversacion: c.id),
-                  ),
-                ),
+                onPressed: abrirInfo,
               ),
             ],
           ),
@@ -471,122 +692,457 @@ class _PantallaChatState extends State<PantallaChat> {
                   ),
                   actions: [
                     TextButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => PantallaInfoChat(conversacion: c.id),
-                        ),
-                      ),
+                      onPressed: abrirInfo,
                       child: const Text('Verificar'),
                     ),
                   ],
                 ),
               Expanded(
-                child: ListView.builder(
-                  reverse: true,
-                  padding: const EdgeInsets.all(8),
-                  itemCount: mensajes.length,
-                  itemBuilder: (context, i) {
-                    final m = mensajes[i];
-                    final mio = m.de == _repo.yo;
-                    return Align(
-                      alignment: mio
-                          ? Alignment.centerRight
-                          : Alignment.centerLeft,
-                      child: GestureDetector(
-                        onLongPress: mio ? () => _borrar(m) : null,
-                        child: Container(
-                          constraints: BoxConstraints(
-                            maxWidth: MediaQuery.of(context).size.width * 0.78,
-                          ),
-                          margin: const EdgeInsets.symmetric(vertical: 3),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: mio
-                                ? esquema.primaryContainer
-                                : esquema.surfaceContainerHigh,
-                            borderRadius: BorderRadius.only(
-                              topLeft: const Radius.circular(20),
-                              topRight: const Radius.circular(20),
-                              bottomLeft: Radius.circular(mio ? 20 : 6),
-                              bottomRight: Radius.circular(mio ? 6 : 20),
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (c.esGrupo && !mio)
-                                Text(
-                                  _repo.nombreDe(m.de),
-                                  style: Theme.of(context).textTheme.labelSmall,
-                                ),
-                              Text(
-                                m.texto ?? m.error!,
-                                style: m.texto == null
-                                    ? const TextStyle(
-                                        fontStyle: FontStyle.italic,
-                                      )
-                                    : null,
-                              ),
-                              Text(
-                                _hora(m.creado),
-                                style: Theme.of(context).textTheme.labelSmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                child: _cargando && mensajes.isEmpty
+                    ? const Center(child: CircularProgressIndicator())
+                    : _ListaMensajes(c: c, mensajes: mensajes),
               ),
-              SafeArea(
-                top: false,
-                child: bloqueada
-                    ? const Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Text(
-                          'La bloqueaste. Desbloquéala para escribirle.',
-                        ),
-                      )
-                    : Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _texto,
-                                minLines: 1,
-                                maxLines: 5,
-                                textCapitalization:
-                                    TextCapitalization.sentences,
-                                decoration: const InputDecoration(
-                                  hintText: 'Mensaje cifrado',
-                                  border: OutlineInputBorder(),
-                                  isDense: true,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            IconButton.filled(
-                              tooltip: 'Enviar',
-                              onPressed: _enviando ? null : _enviar,
-                              icon: const Icon(Icons.send),
-                            ),
-                          ],
-                        ),
+              if (bloqueada)
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      'La bloqueaste. Desbloquéala para escribirle.',
+                      style: tema.textTheme.bodyMedium!.copyWith(
+                        color: tema.colorScheme.onSurfaceVariant,
                       ),
-              ),
+                    ),
+                  ),
+                )
+              else
+                _BarraEscribir(controlador: _texto, alEnviar: _enviar),
             ],
           ),
         );
       },
     );
   }
+}
 
-  Future<void> _borrar(Mensaje m) async {
+/// Mensajes con separadores de día, agrupados por remitente.
+class _ListaMensajes extends StatelessWidget {
+  const _ListaMensajes({required this.c, required this.mensajes});
+
+  final Conversacion c;
+  final List<Mensaje> mensajes;
+
+  @override
+  Widget build(BuildContext context) {
+    // Se dibuja de abajo hacia arriba (reverse) para abrir en lo último.
+    final n = mensajes.length;
+    return ListView.builder(
+      reverse: true,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      itemCount: n + 1,
+      itemBuilder: (context, i) {
+        if (i == n) return const _AvisoCifrado();
+        final m = mensajes[n - 1 - i];
+        final anterior = n - 2 - i >= 0 ? mensajes[n - 2 - i] : null;
+        final siguiente = i > 0 ? mensajes[n - i] : null;
+        final nuevoDia =
+            anterior == null || !DateUtils.isSameDay(anterior.creado, m.creado);
+        bool mismoGrupo(Mensaje? o) =>
+            o != null &&
+            o.de == m.de &&
+            DateUtils.isSameDay(o.creado, m.creado) &&
+            o.creado.difference(m.creado).inMinutes.abs() < 5;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (nuevoDia) _SeparadorDia(_dia(m.creado)),
+            _Burbuja(
+              c: c,
+              m: m,
+              primeraDelGrupo: nuevoDia || !mismoGrupo(anterior),
+              ultimaDelGrupo: !mismoGrupo(siguiente),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _AvisoCifrado extends StatelessWidget {
+  const _AvisoCifrado();
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: tema.colorScheme.secondaryContainer,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.lock_outline,
+              size: 16,
+              color: tema.colorScheme.onSecondaryContainer,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                'Los mensajes y reacciones están cifrados de extremo a extremo. '
+                'Nadie más, ni el servidor, puede leerlos.',
+                textAlign: TextAlign.center,
+                style: tema.textTheme.bodySmall!.copyWith(
+                  color: tema.colorScheme.onSecondaryContainer,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SeparadorDia extends StatelessWidget {
+  const _SeparadorDia(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+          decoration: ShapeDecoration(
+            color: tema.colorScheme.surfaceContainerHigh,
+            shape: const StadiumBorder(),
+          ),
+          child: Text(texto, style: tema.textTheme.labelMedium),
+        ),
+      ),
+    );
+  }
+}
+
+class _Burbuja extends StatelessWidget {
+  const _Burbuja({
+    required this.c,
+    required this.m,
+    required this.primeraDelGrupo,
+    required this.ultimaDelGrupo,
+  });
+
+  final Conversacion c;
+  final Mensaje m;
+  final bool primeraDelGrupo;
+  final bool ultimaDelGrupo;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final esquema = tema.colorScheme;
+    final mio = m.de == _repo.yo;
+    final fondo = mio ? esquema.primary : esquema.surfaceContainerHigh;
+    final tinta = mio ? esquema.onPrimary : esquema.onSurface;
+    final tintaSuave = mio
+        ? esquema.onPrimary.withValues(alpha: 0.7)
+        : esquema.onSurfaceVariant;
+    final reacciones = m.id > 0
+        ? _repo.reaccionesDe(c.id, m.id)
+        : const <String, List<String>>{};
+    const r = Radius.circular(20);
+    const rChica = Radius.circular(6);
+    final radio = BorderRadius.only(
+      topLeft: !mio && !primeraDelGrupo ? rChica : r,
+      topRight: mio && !primeraDelGrupo ? rChica : r,
+      bottomLeft: !mio && !ultimaDelGrupo
+          ? rChica
+          : (mio ? r : (ultimaDelGrupo ? rChica : r)),
+      bottomRight: mio && !ultimaDelGrupo
+          ? rChica
+          : (mio ? (ultimaDelGrupo ? rChica : r) : r),
+    );
+    final hora =
+        '${m.creado.hour.toString().padLeft(2, '0')}:${m.creado.minute.toString().padLeft(2, '0')}';
+
+    final burbuja = Container(
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width * 0.76,
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 9, 12, 7),
+      decoration: BoxDecoration(color: fondo, borderRadius: radio),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (c.esGrupo && !mio && primeraDelGrupo)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Text(
+                _repo.nombreDe(m.de),
+                style: tema.textTheme.labelMedium!.copyWith(
+                  color: esquema.primary,
+                ),
+              ),
+            ),
+          Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: 10,
+            children: [
+              Text(
+                m.texto ?? m.error!,
+                style: tema.textTheme.bodyLarge!.copyWith(
+                  color: m.texto == null ? tintaSuave : tinta,
+                  fontStyle: m.texto == null ? FontStyle.italic : null,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      hora,
+                      style: tema.textTheme.labelSmall!.copyWith(
+                        color: tintaSuave,
+                      ),
+                    ),
+                    if (mio) ...[
+                      const SizedBox(width: 4),
+                      _IconoLectura(
+                        _repo.lecturaDe(c, m),
+                        tam: 15,
+                        color: _repo.lecturaDe(c, m) == Lectura.leido
+                            ? esquema.onPrimary
+                            : tintaSuave,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    return Padding(
+      padding: EdgeInsets.only(top: primeraDelGrupo ? 8 : 2),
+      child: Column(
+        crossAxisAlignment: mio
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
+        children: [
+          GestureDetector(
+            onLongPress: () => _opcionesMensaje(context, c, m),
+            onDoubleTap: m.id > 0 && m.texto != null
+                ? () => _repo.reaccionar(m, '❤️').catchError((Object e) {
+                    if (context.mounted) {
+                      _aviso(context, mensajeErrorMensajes(e));
+                    }
+                  })
+                : null,
+            child: burbuja,
+          ),
+          if (m.estado == EstadoEnvio.fallido)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'No se envió',
+                    style: tema.textTheme.labelSmall!.copyWith(
+                      color: esquema.error,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => _repo.reintentar(m).catchError((Object e) {
+                      if (context.mounted) {
+                        _aviso(context, mensajeErrorMensajes(e));
+                      }
+                    }),
+                    child: const Text('Reintentar'),
+                  ),
+                ],
+              ),
+            ),
+          if (reacciones.isNotEmpty)
+            Transform.translate(
+              offset: const Offset(0, -6),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (final MapEntry(key: emoji, value: quienes)
+                        in reacciones.entries)
+                      _ChipReaccion(
+                        emoji: emoji,
+                        cuantas: quienes.length,
+                        mia: quienes.contains(_repo.yo),
+                        quienes: quienes,
+                        alTocar: () =>
+                            _repo.reaccionar(m, emoji).catchError((Object e) {
+                              if (context.mounted) {
+                                _aviso(context, mensajeErrorMensajes(e));
+                              }
+                            }),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChipReaccion extends StatelessWidget {
+  const _ChipReaccion({
+    required this.emoji,
+    required this.cuantas,
+    required this.mia,
+    required this.quienes,
+    required this.alTocar,
+  });
+
+  final String emoji;
+  final int cuantas;
+  final bool mia;
+  final List<String> quienes;
+  final VoidCallback alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final esquema = tema.colorScheme;
+    final nombres = quienes
+        .map((q) => q == _repo.yo ? 'Tú' : _repo.nombreDe(q))
+        .join(', ');
+    return Tooltip(
+      message: nombres,
+      child: Material(
+        color: mia ? esquema.primaryContainer : esquema.surfaceContainerLowest,
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: mia ? esquema.primary : esquema.outlineVariant,
+            width: mia ? 1.4 : 1,
+          ),
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: alTocar,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(emoji, style: const TextStyle(fontSize: 15)),
+                if (cuantas > 1) ...[
+                  const SizedBox(width: 4),
+                  Text('$cuantas', style: tema.textTheme.labelMedium),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Mantener presionado un mensaje: reaccionar, copiar, borrar o reintentar.
+Future<void> _opcionesMensaje(
+  BuildContext context,
+  Conversacion c,
+  Mensaje m,
+) async {
+  final mio = m.de == _repo.yo;
+  final tema = Theme.of(context);
+  HapticFeedback.selectionClick();
+  final opcion = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) {
+      final actual = m.id > 0 ? _repo.miReaccion(c.id, m.id) : null;
+      return SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (m.id > 0 && m.texto != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (final e in emojisReaccion)
+                      _BotonEmoji(
+                        emoji: e,
+                        elegido: e == actual,
+                        alTocar: () => Navigator.pop(context, 'r:$e'),
+                      ),
+                  ],
+                ),
+              ),
+            if (m.texto != null)
+              ListTile(
+                leading: const Icon(Icons.copy_outlined),
+                title: const Text('Copiar'),
+                onTap: () => Navigator.pop(context, 'copiar'),
+              ),
+            if (m.estado == EstadoEnvio.fallido) ...[
+              ListTile(
+                leading: const Icon(Icons.refresh),
+                title: const Text('Reintentar'),
+                onTap: () => Navigator.pop(context, 'reintentar'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.close),
+                title: const Text('Descartar'),
+                onTap: () => Navigator.pop(context, 'descartar'),
+              ),
+            ],
+            if (mio && m.id > 0)
+              ListTile(
+                leading: Icon(
+                  Icons.delete_outline,
+                  color: tema.colorScheme.error,
+                ),
+                title: Text(
+                  'Borrar para todas',
+                  style: TextStyle(color: tema.colorScheme.error),
+                ),
+                onTap: () => Navigator.pop(context, 'borrar'),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      );
+    },
+  );
+  if (opcion == null || !context.mounted) return;
+  if (opcion.startsWith('r:')) {
+    await _intentar(context, () => _repo.reaccionar(m, opcion.substring(2)));
+  } else if (opcion == 'copiar') {
+    await Clipboard.setData(ClipboardData(text: m.texto!));
+    if (context.mounted) _aviso(context, 'Mensaje copiado');
+  } else if (opcion == 'reintentar') {
+    await _intentar(context, () => _repo.reintentar(m));
+  } else if (opcion == 'descartar') {
+    _repo.descartar(m);
+  } else if (opcion == 'borrar') {
     final si = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -604,9 +1160,113 @@ class _PantallaChatState extends State<PantallaChat> {
         ],
       ),
     );
-    if (si == true && mounted) {
+    if (si == true && context.mounted) {
       await _intentar(context, () => _repo.borrarMensaje(m));
     }
+  }
+}
+
+class _BotonEmoji extends StatelessWidget {
+  const _BotonEmoji({
+    required this.emoji,
+    required this.elegido,
+    required this.alTocar,
+  });
+
+  final String emoji;
+  final bool elegido;
+  final VoidCallback alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    return Material(
+      color: elegido ? esquema.primaryContainer : esquema.surfaceContainerHigh,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: alTocar,
+        child: SizedBox(
+          width: 50,
+          height: 50,
+          child: Center(
+            child: Text(emoji, style: const TextStyle(fontSize: 26)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Barra inferior: campo en forma de píldora y botón redondo de enviar.
+class _BarraEscribir extends StatelessWidget {
+  const _BarraEscribir({required this.controlador, required this.alEnviar});
+
+  final TextEditingController controlador;
+  final VoidCallback alEnviar;
+
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    final hayTexto = controlador.text.trim().isNotEmpty;
+    return Material(
+      color: esquema.surface,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: controlador,
+                  minLines: 1,
+                  maxLines: 6,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    hintText: 'Escribe un mensaje',
+                    filled: true,
+                    fillColor: esquema.surfaceContainerHigh,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(28),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(28),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(28),
+                      borderSide: BorderSide(
+                        color: esquema.primary,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              AnimatedScale(
+                scale: hayTexto ? 1 : 0.88,
+                duration: const Duration(milliseconds: 150),
+                child: IconButton.filled(
+                  tooltip: 'Enviar',
+                  iconSize: 22,
+                  style: IconButton.styleFrom(fixedSize: const Size(52, 52)),
+                  onPressed: hayTexto ? alEnviar : null,
+                  icon: const Icon(Icons.send_rounded),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
