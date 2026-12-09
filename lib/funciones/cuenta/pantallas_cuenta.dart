@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/tema.dart';
+import '../../servicios/pantalla_privada.dart';
 import '../../src/rust/api/cuentas.dart';
 import '../panico/pantalla_panico.dart';
 import 'repositorio_cuenta.dart';
@@ -325,6 +326,18 @@ class _PantallaPalabrasState extends State<PantallaPalabras> {
   bool _anotadas = false;
 
   @override
+  void initState() {
+    super.initState();
+    PantallaPrivada.activar();
+  }
+
+  @override
+  void dispose() {
+    PantallaPrivada.desactivar();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final estilo = Theme.of(context).textTheme.titleLarge;
     return PopScope(
@@ -493,6 +506,21 @@ class _PantallaRecuperarState extends State<PantallaRecuperar> {
   final _repetir = TextEditingController();
   bool _trabajando = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    PantallaPrivada.activar();
+  }
+
+  @override
+  void dispose() {
+    PantallaPrivada.desactivar();
+    for (final c in [_usuario, ..._palabras, _contrasena, _repetir]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
 
   Future<void> _recuperar() async {
     if (_contrasena.text != _repetir.text) {

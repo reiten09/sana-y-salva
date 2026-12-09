@@ -3,11 +3,36 @@ package cl.sanaysalva.app
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngineCache
+import java.lang.ref.WeakReference
 
 // FragmentActivity: la necesita local_auth para el diálogo de huella / patrón.
 class MainActivity : FlutterFragmentActivity() {
+    companion object {
+        private var actual = WeakReference<MainActivity>(null)
+
+        /** Pantallas con las palabras de recuperación: sin capturas ni vista
+         *  previa en "apps recientes". */
+        @Volatile
+        var privada = false
+            private set
+
+        fun pantallaPrivada(activa: Boolean) {
+            privada = activa
+            actual.get()?.let { a -> a.runOnUiThread { a.aplicarPrivada() } }
+        }
+    }
+
+    private fun aplicarPrivada() {
+        if (privada) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
     // Usa el motor creado por AplicacionSana, que sobrevive a esta ventana.
     override fun getCachedEngineId(): String? =
         if (FlutterEngineCache.getInstance().contains(AplicacionSana.MOTOR)) {
@@ -18,6 +43,8 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        actual = WeakReference(this)
+        aplicarPrivada()
         if (savedInstanceState == null) PuenteBotones.enlace(intent?.data)
     }
 
@@ -30,6 +57,8 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onResume() {
         super.onResume()
         PuenteBotones.actividadVisible = true
+        actual = WeakReference(this)
+        aplicarPrivada()
     }
 
     override fun onPause() {

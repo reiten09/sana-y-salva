@@ -49,6 +49,39 @@ async function sha256Base64(hex: string): Promise<string> {
   return btoa(String.fromCharCode(...h));
 }
 
+/** Base64 de largo razonable (las claves envueltas miden ~80 caracteres). */
+const base64Corto = (v: unknown, max = 200) =>
+  typeof v === "string" && v.length <= max && BASE64.test(v);
+
+/**
+ * Límite de usos por IP y por función. La IP se guarda como huella SHA-256,
+ * nunca en claro. Si la base de datos falla, deja pasar (mejor que dejar a
+ * alguien sin poder recuperar su cuenta en una emergencia).
+ */
+async function dentroDelLimite(
+  req: Request,
+  funcion: string,
+  maximo: number,
+  segundos: number,
+): Promise<boolean> {
+  // cf-connecting-ip la pone Cloudflare y no se puede falsear desde el
+  // teléfono; x-forwarded-for sí, por eso va al final.
+  const ip = req.headers.get("cf-connecting-ip") ||
+    req.headers.get("x-real-ip") ||
+    (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() ||
+    "desconocida";
+  const h = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip)),
+  );
+  const huella = Array.from(h, (b) => b.toString(16).padStart(2, "0")).join("");
+  const { data, error } = await admin.rpc("consumir_limite_ip", {
+    p_clave: `${funcion}:${huella}`,
+    p_maximo: maximo,
+    p_ventana_segundos: segundos,
+  });
+  return error ? true : data !== false;
+}
+
 /** Comparación en tiempo constante. */
 function iguales(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -67,6 +100,11 @@ Deno.serve(async (req) => {
   const c = await req.json().catch(() => null);
   if (!c || !USUARIO.test(c.usuario) || !HEX_32.test(c.verificador)) {
     return error("Datos inválidos");
+  }
+  // Además del límite por usuario: hasta 30 intentos por hora desde la misma
+  // IP, para que nadie pruebe palabras contra muchas cuentas a la vez.
+  if (!await dentroDelLimite(req, "recuperar-cuenta", 30, 3600)) {
+    return error("Demasiados intentos. Prueba más tarde.", 429);
   }
 
   const { data: intento } = await admin
@@ -99,7 +137,7 @@ Deno.serve(async (req) => {
 
   if (
     !HEX_32.test(c.nueva_clave_acceso) ||
-    !BASE64.test(c.nueva_clave_envuelta_contrasena)
+    !base64Corto(c.nueva_clave_envuelta_contrasena)
   ) {
     return error("Datos inválidos");
   }

@@ -31,7 +31,10 @@
     <application
         android:label="Sana y Salva"
         android:name=".AplicacionSana"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/extraccion_datos"
+        android:networkSecurityConfig="@xml/seguridad_red">
         <activity
             android:name=".MainActivity"
             android:exported="true"

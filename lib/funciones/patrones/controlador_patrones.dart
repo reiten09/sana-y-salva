@@ -53,7 +53,7 @@ class ControladorPatrones extends ChangeNotifier with WidgetsBindingObserver {
     // iOS: si la app se abrió con un enlace, llega como ruta inicial.
     final inicial = PlatformDispatcher.instance.defaultRouteName;
     final accion = _accionDeEnlace(inicial);
-    if (accion != null) solicitar(accion);
+    if (accion != null) solicitar(accion, desdeEnlace: true);
   }
 
   void _alCambiarAjustes() => _detector.reiniciar();
@@ -71,7 +71,7 @@ class ControladorPatrones extends ChangeNotifier with WidgetsBindingObserver {
         cancelar();
       case EnlaceAccion(:final ruta):
         final accion = _accionDeEnlace(ruta);
-        if (accion != null) solicitar(accion);
+        if (accion != null) solicitar(accion, desdeEnlace: true);
     }
   }
 
@@ -80,7 +80,7 @@ class ControladorPatrones extends ChangeNotifier with WidgetsBindingObserver {
   Future<bool> didPushRouteInformation(RouteInformation info) async {
     final accion = _accionDeEnlace(info.uri.toString());
     if (accion == null) return false;
-    solicitar(accion);
+    solicitar(accion, desdeEnlace: true);
     return true;
   }
 
@@ -93,9 +93,14 @@ class ControladorPatrones extends ChangeNotifier with WidgetsBindingObserver {
     return null;
   }
 
+  /// Cuenta atrás mínima cuando la acción llega por un enlace
+  /// `sanaysalva://`. Cualquier página web o app puede abrir ese enlace, así
+  /// que siempre queda tiempo para cancelar un SOS que no pediste.
+  static const cuentaAtrasMinimaEnlace = 5;
+
   /// Empieza la cuenta atrás para [accion] (o la ejecuta al tiro si la
-  /// cuenta atrás está en 0).
-  void solicitar(AccionBoton accion) {
+  /// cuenta atrás está en 0 y no vino de un enlace).
+  void solicitar(AccionBoton accion, {bool desdeEnlace = false}) {
     final prueba = modoPrueba;
     if (prueba != null) {
       _canal.vibrar('prueba');
@@ -110,7 +115,10 @@ class ControladorPatrones extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
 
-    final segundos = _ajustes.cuentaAtras;
+    final segundos =
+        desdeEnlace && _ajustes.cuentaAtras < cuentaAtrasMinimaEnlace
+        ? cuentaAtrasMinimaEnlace
+        : _ajustes.cuentaAtras;
     // Que el teléfono no se duerma durante la cuenta atrás y el envío.
     _canal.despertar(Duration(seconds: segundos + 60));
     _canal.vibrar('detectado');
