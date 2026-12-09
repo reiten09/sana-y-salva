@@ -15,7 +15,7 @@
 -- definer) que validan los permisos; las tablas solo se leen con RLS.
 
 -- ------------------------------------------------------------ usuario único
--- `cuentas.usuario` ya es único y el check solo admite minúsculas, así que
+-- cuentas.usuario ya es único y el check solo admite minúsculas, así que
 -- "Ana" y "ana" no pueden coexistir. Este índice lo deja explícito aunque
 -- el check cambie algún día.
 create unique index if not exists cuentas_usuario_sin_mayusculas
@@ -173,7 +173,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
   );
 $$;
 
--- Comprueba que `p_claves` ({usuaria: clave_envuelta}) trae exactamente una
+-- Comprueba que p_claves ({usuaria: clave_envuelta}) trae exactamente una
 -- clave por integrante, y las guarda para la época.
 create function public.guardar_claves (
   p_conversacion uuid, p_epoca integer, p_claves jsonb
@@ -682,6 +682,12 @@ end $$;
 -- ------------------------------------------------------------ tiempo real
 
 -- Realtime respeta RLS: cada usuaria solo recibe filas que puede leer.
+do $$
+begin
+  if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    create publication supabase_realtime;
+  end if;
+end $$;
 alter publication supabase_realtime add table
   public.mensajes, public.solicitudes, public.contactos,
   public.conversaciones, public.miembros;

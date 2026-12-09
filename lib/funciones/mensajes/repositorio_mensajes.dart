@@ -202,28 +202,18 @@ class RepositorioMensajes extends ChangeNotifier {
             notifyListeners();
           },
         )
+        // Cambios de contactos, solicitudes, bloqueos o grupos: el servidor
+        // toca la fila de avisos de cada afectada (ver la migración
+        // 20261209020000_avisos_tiempo_real.sql).
         .onPostgresChanges(
           event: PostgresChangeEvent.all,
           schema: 'public',
-          table: 'solicitudes',
-          callback: recargarPronto,
-        )
-        .onPostgresChanges(
-          event: PostgresChangeEvent.all,
-          schema: 'public',
-          table: 'contactos',
-          callback: recargarPronto,
-        )
-        .onPostgresChanges(
-          event: PostgresChangeEvent.all,
-          schema: 'public',
-          table: 'conversaciones',
-          callback: recargarPronto,
-        )
-        .onPostgresChanges(
-          event: PostgresChangeEvent.all,
-          schema: 'public',
-          table: 'miembros',
+          table: 'avisos',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'usuaria',
+            value: _yo,
+          ),
           callback: recargarPronto,
         )
         .subscribe();

@@ -41,6 +41,18 @@ En **Authentication** → **Sign In / Providers**:
   `crear-cuenta`, que valida los datos.
 - **Email** → **Confirm email**: apagado.
 
+## 4. Mensajería
+
+En **SQL Editor** ejecuta, en orden, cada archivo (pega todo y toca
+**Run**; si avisa de operaciones destructivas, confirma con **Run query**):
+
+1. `supabase/migrations/20261209010000_mensajeria.sql`
+2. `supabase/migrations/20261209020000_avisos_tiempo_real.sql`
+3. `supabase/migrations/20261209030000_conversaciones_huerfanas.sql`
+
+Ya están instalados en `woldfwvcgithvzlfsvac` (ver `docs/mensajeria.md`).
+Los reportes se revisan en **Table Editor → reportes**.
+
 ## Qué NO hacer
 
 - No pongas la llave `service_role` (o `sb_secret_…`) en la app ni la compartas.
