@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 974936608;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -925853723;
 
 // Section: executor
 
@@ -48,16 +48,15 @@ flutter_rust_bridge::frb_generated_default_handler!();
 // Section: wire_funcs
 
 fn wire__crate__api__cifrado__cifrar_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
             debug_name: "cifrar",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
         },
         move || {
             let message = unsafe {
@@ -72,14 +71,12 @@ fn wire__crate__api__cifrado__cifrar_impl(
             let api_clave = <Vec<u8>>::sse_decode(&mut deserializer);
             let api_datos = <Vec<u8>>::sse_decode(&mut deserializer);
             deserializer.end();
-            move |context| {
-                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
-                    (move || {
-                        let output_ok = crate::api::cifrado::cifrar(api_clave, api_datos)?;
-                        std::result::Result::Ok(output_ok)
-                    })(),
-                )
-            }
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::cifrado::cifrar(api_clave, api_datos)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
         },
     )
 }
@@ -158,16 +155,15 @@ fn wire__crate__api__ruta__debe_enviar_actualizacion_impl(
     )
 }
 fn wire__crate__api__cifrado__descifrar_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
             debug_name: "descifrar",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
         },
         move || {
             let message = unsafe {
@@ -182,14 +178,12 @@ fn wire__crate__api__cifrado__descifrar_impl(
             let api_clave = <Vec<u8>>::sse_decode(&mut deserializer);
             let api_mensaje = <Vec<u8>>::sse_decode(&mut deserializer);
             deserializer.end();
-            move |context| {
-                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
-                    (move || {
-                        let output_ok = crate::api::cifrado::descifrar(api_clave, api_mensaje)?;
-                        std::result::Result::Ok(output_ok)
-                    })(),
-                )
-            }
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::cifrado::descifrar(api_clave, api_mensaje)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
         },
     )
 }
@@ -321,16 +315,15 @@ fn wire__crate__api__ubicacion__fuera_de_ruta_impl(
     )
 }
 fn wire__crate__api__cifrado__generar_clave_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
             debug_name: "generar_clave",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
         },
         move || {
             let message = unsafe {
@@ -343,14 +336,12 @@ fn wire__crate__api__cifrado__generar_clave_impl(
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             deserializer.end();
-            move |context| {
-                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
-                    (move || {
-                        let output_ok = crate::api::cifrado::generar_clave()?;
-                        std::result::Result::Ok(output_ok)
-                    })(),
-                )
-            }
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::cifrado::generar_clave()?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
         },
     )
 }
@@ -559,6 +550,47 @@ fn wire__crate__api__evidencia__registrar_evidencia_impl(
         },
     )
 }
+fn wire__crate__api__evidencia__registrar_evidencia_archivo_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "registrar_evidencia_archivo",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_tipo = <crate::api::evidencia::TipoEvidencia>::sse_decode(&mut deserializer);
+            let api_ruta = <String>::sse_decode(&mut deserializer);
+            let api_creado_ms = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::evidencia::registrar_evidencia_archivo(
+                            api_tipo,
+                            api_ruta,
+                            api_creado_ms,
+                        )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__ruta__reglas_por_defecto_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -654,6 +686,45 @@ fn wire__crate__api__evidencia__verificar_evidencia_impl(
                     ))?;
                     std::result::Result::Ok(output_ok)
                 })())
+            }
+        },
+    )
+}
+fn wire__crate__api__evidencia__verificar_evidencia_archivo_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "verificar_evidencia_archivo",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_ruta = <String>::sse_decode(&mut deserializer);
+            let api_huella_sha256 = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::evidencia::verificar_evidencia_archivo(
+                            api_ruta,
+                            api_huella_sha256,
+                        )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -910,16 +981,25 @@ fn pde_ffi_dispatcher_primary_impl(
 ) {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        1 => wire__crate__api__cifrado__cifrar_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__cifrado__descifrar_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__cifrado__generar_clave_impl(port, ptr, rust_vec_len, data_len),
         10 => wire__crate__api__inicio__init_app_impl(port, ptr, rust_vec_len, data_len),
         15 => {
             wire__crate__api__evidencia__registrar_evidencia_impl(port, ptr, rust_vec_len, data_len)
         }
-        18 => {
+        16 => wire__crate__api__evidencia__registrar_evidencia_archivo_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        19 => {
             wire__crate__api__evidencia__verificar_evidencia_impl(port, ptr, rust_vec_len, data_len)
         }
+        20 => wire__crate__api__evidencia__verificar_evidencia_archivo_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
         _ => unreachable!(),
     }
 }
@@ -932,19 +1012,22 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
+        1 => wire__crate__api__cifrado__cifrar_impl(ptr, rust_vec_len, data_len),
         2 => wire__crate__api__sos__crear_alerta_sos_impl(ptr, rust_vec_len, data_len),
         3 => wire__crate__api__ruta__debe_enviar_actualizacion_impl(ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__cifrado__descifrar_impl(ptr, rust_vec_len, data_len),
         5 => wire__crate__api__ubicacion__distancia_metros_impl(ptr, rust_vec_len, data_len),
         6 => wire__crate__api__ruta__distancia_recorrida_impl(ptr, rust_vec_len, data_len),
         7 => wire__crate__api__ubicacion__enlace_mapa_impl(ptr, rust_vec_len, data_len),
         8 => wire__crate__api__ubicacion__fuera_de_ruta_impl(ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__cifrado__generar_clave_impl(ptr, rust_vec_len, data_len),
         11 => wire__crate__api__ruta__mensaje_actualizacion_impl(ptr, rust_vec_len, data_len),
         12 => wire__crate__api__ruta__mensaje_inicio_trayecto_impl(ptr, rust_vec_len, data_len),
         13 => wire__crate__api__ruta__mensaje_llegada_impl(ptr, rust_vec_len, data_len),
         14 => wire__crate__api__contactos__normalizar_telefono_impl(ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__ruta__reglas_por_defecto_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__contactos__validar_contacto_impl(ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__inicio__version_nucleo_impl(ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__ruta__reglas_por_defecto_impl(ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__contactos__validar_contacto_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__inicio__version_nucleo_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

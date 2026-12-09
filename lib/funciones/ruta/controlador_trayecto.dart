@@ -20,13 +20,26 @@ class ControladorTrayecto extends ChangeNotifier {
   PuntoGeo? _ultimoAviso;
   int _avisosEnviados = 0;
   String? _ultimoError;
+  double _distanciaM = 0;
+  final _reglas = reglasPorDefecto();
 
   bool get activo => _suscripcion != null;
   List<PuntoGeo> get recorrido => List.unmodifiable(_recorrido);
   PuntoGeo? get ultimo => _recorrido.isEmpty ? null : _recorrido.last;
   int get avisosEnviados => _avisosEnviados;
   String? get ultimoError => _ultimoError;
-  double get distanciaM => distanciaRecorrida(puntos: _recorrido);
+
+  /// Se acumula al llegar cada punto: así no se envía el recorrido entero a
+  /// Rust en cada redibujo (crecía con la duración del trayecto).
+  double get distanciaM => _distanciaM;
+
+  void _agregarPunto(PuntoGeo punto) {
+    final anterior = ultimo;
+    if (anterior != null) {
+      _distanciaM += distanciaMetros(a: anterior, b: punto);
+    }
+    _recorrido.add(punto);
+  }
 
   List<String> get _destinatarios => [
     for (final c in RepositorioContactos.instancia.contactos)
@@ -55,11 +68,13 @@ class ControladorTrayecto extends ChangeNotifier {
       return ResultadoEnvio.fallo;
     }
     _recorrido.clear();
+    _distanciaM = 0;
     _avisosEnviados = 0;
     _ultimoError = null;
 
-    final inicio = await Servicios.ubicacion.ubicacionActual();
-    if (inicio != null) _recorrido.add(inicio);
+    // Igual que el SOS: posición reciente al instante o GPS 5 s como máximo.
+    final inicio = await Servicios.ubicacion.ubicacionParaSos();
+    if (inicio != null) _agregarPunto(inicio);
     _ultimoAviso = inicio;
     _suscripcion = Servicios.ubicacion.seguirUbicacion().listen(
       _nuevaPosicion,
@@ -77,7 +92,7 @@ class ControladorTrayecto extends ChangeNotifier {
   }
 
   Future<void> _nuevaPosicion(PuntoGeo punto) async {
-    _recorrido.add(punto);
+    _agregarPunto(punto);
     _ultimoError = null;
     notifyListeners();
 
@@ -88,7 +103,7 @@ class ControladorTrayecto extends ChangeNotifier {
         debeEnviarActualizacion(
           ultimoAviso: ultimoAviso,
           actual: punto,
-          reglas: reglasPorDefecto(),
+          reglas: _reglas,
         )) {
       _ultimoAviso = punto;
       await _enviar(mensajeActualizacion(nombre: _nombre, punto: punto));

@@ -29,17 +29,16 @@ class AlmacenSeguroCifrado implements AlmacenSeguro {
   Future<Uint8List>? _clave;
   Future<SharedPreferences>? _prefs;
 
-  Future<Uint8List> _obtenerClave() => _clave ??= _cargarClave().catchError(
-    (Object e) {
-      _clave = null; // Permite reintentar si el almacén falló.
-      throw e;
-    },
-  );
+  Future<Uint8List> _obtenerClave() =>
+      _clave ??= _cargarClave().catchError((Object e) {
+        _clave = null; // Permite reintentar si el almacén falló.
+        throw e;
+      });
 
   Future<Uint8List> _cargarClave() async {
     final guardada = await _seguro.read(key: _nombreClave);
     if (guardada != null) return base64Decode(guardada);
-    final nueva = await generarClave();
+    final nueva = generarClave();
     await _seguro.write(key: _nombreClave, value: base64Encode(nueva));
     return nueva;
   }
@@ -52,7 +51,8 @@ class AlmacenSeguroCifrado implements AlmacenSeguro {
     final prefs = await _preferencias();
     final guardado = prefs.getString('$_prefijo$nombre');
     if (guardado == null) return null;
-    final datos = await descifrar(
+    // Cifrar y descifrar son llamadas síncronas a Rust (< 10 µs).
+    final datos = descifrar(
       clave: await _obtenerClave(),
       mensaje: base64Decode(guardado),
     );
@@ -61,7 +61,7 @@ class AlmacenSeguroCifrado implements AlmacenSeguro {
 
   @override
   Future<void> escribir(String nombre, String valor) async {
-    final cifrado = await cifrar(
+    final cifrado = cifrar(
       clave: await _obtenerClave(),
       datos: utf8.encode(valor),
     );

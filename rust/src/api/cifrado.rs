@@ -26,12 +26,18 @@ fn crear_cifrador(clave: &[u8]) -> Result<ChaCha20Poly1305> {
     ChaCha20Poly1305::new_from_slice(clave).map_err(|_| anyhow!("clave inválida"))
 }
 
+// Las tres funciones públicas son `sync`: trabajan con datos pequeños (unos
+// pocos KB) y tardan menos de 10 µs, mientras que una llamada `async` cuesta
+// ≈ 125 µs solo por el salto a otro hilo. Ver docs/rendimiento.md.
+
 /// Genera una clave nueva de 32 bytes.
+#[flutter_rust_bridge::frb(sync)]
 pub fn generar_clave() -> Result<Vec<u8>> {
     Ok(bytes_aleatorios::<LARGO_CLAVE>()?.to_vec())
 }
 
 /// Cifra `datos` con la `clave`. Devuelve `nonce || texto_cifrado`.
+#[flutter_rust_bridge::frb(sync)]
 pub fn cifrar(clave: Vec<u8>, datos: Vec<u8>) -> Result<Vec<u8>> {
     let cifrador = crear_cifrador(&clave)?;
     let nonce_bytes = bytes_aleatorios::<LARGO_NONCE>()?;
@@ -46,6 +52,7 @@ pub fn cifrar(clave: Vec<u8>, datos: Vec<u8>) -> Result<Vec<u8>> {
 }
 
 /// Descifra un mensaje producido por [`cifrar`].
+#[flutter_rust_bridge::frb(sync)]
 pub fn descifrar(clave: Vec<u8>, mensaje: Vec<u8>) -> Result<Vec<u8>> {
     if mensaje.len() < LARGO_NONCE {
         return Err(anyhow!("mensaje demasiado corto"));

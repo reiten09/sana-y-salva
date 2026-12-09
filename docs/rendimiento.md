@@ -30,24 +30,29 @@ Tamaño de `libnucleo_seguro.so`: 1.104 KB → 700 KB (−37 %). Frente al binar
 sin símbolos que ya genera Android, la ganancia neta del LTO es ≈ 7 %.
 `opt-level = "s"` o `"z"` no achican más (705 KB / 718 KB), así que se deja `3`.
 
-## Puente Dart ↔ Rust (`flutter test test/rendimiento`)
+## Puente Dart ↔ Rust (`flutter test test/rendimiento --run-skipped`)
 
-| Llamada | Tiempo total por llamada |
-|---|---:|
-| sync, llamada vacía | ≈ 5–10 µs |
-| sync `crearAlertaSos` | 9 µs |
-| sync `fueraDeRuta` (1.000 puntos) | 92 µs |
-| async `cifrar` / `descifrar` 1 KB | 125–140 µs |
-| async `registrarEvidencia` 1 MB | 2,5 ms |
+| Llamada | Antes | Ahora |
+|---|---:|---:|
+| sync, llamada vacía | ≈ 10 µs | ≈ 10 µs |
+| sync `crearAlertaSos` | 9 µs | 9 µs |
+| `generarClave` | 133 µs (async) | 5 µs (sync) |
+| `cifrar` 1 KB | 141 µs (async) | 11 µs (sync) |
+| `descifrar` 1 KB | 127 µs (async) | 11 µs (sync) |
+| Huella de evidencia 1 MB | 2,5 ms (copiando bytes) | 1,2 ms (desde la ruta) |
 
 ## Conclusiones
 
 - La lógica Rust tarda menos de 1 µs; lo que se nota es el puente y, sobre
   todo, el sistema operativo (GPS, Keychain/Keystore, SMS).
-- Las llamadas `async` cuestan ≈ 125 µs por el salto a otro hilo, 40 veces
-  más que el trabajo de cifrar 1 KB. Para datos pequeños conviene `sync`.
-- `registrarEvidencia` copia el archivo entero de Dart a Rust: para un video
-  de 100 MB son ≈ 250 ms y 100 MB extra de memoria. Mejor pasar la ruta del
-  archivo y calcular la huella en Rust leyendo por partes.
+- Las llamadas `async` cuestan ≈ 125 µs por el salto a otro hilo. Por eso
+  `cifrar`, `descifrar` y `generar_clave` (datos de pocos KB) son `sync`.
+  Lo que puede tardar milisegundos o más (leer archivos) sigue `async`.
+- La evidencia se registra con `registrar_evidencia_archivo(ruta)`: Rust lee
+  el archivo en bloques de 256 KB. No se copia a Dart ni cruza el puente, y
+  la memoria usada no depende del tamaño (antes un video de 100 MB ocupaba
+  100 MB extra).
+- No enviar listas que crecen por el puente en cada redibujo: la distancia
+  del trayecto se acumula punto a punto con `distanciaMetros`.
 - Se mantiene `panic = "unwind"`: flutter_rust_bridge convierte un panic en
   una excepción de Dart; con `abort` la app se cerraría.

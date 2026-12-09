@@ -21,10 +21,11 @@ class _PantallaEvidenciaState extends State<PantallaEvidencia> {
       setState(() => _grabando = true);
       return;
     }
-    final datos = await Servicios.grabacion.detener();
-    final registro = await registrarEvidencia(
+    final ruta = await Servicios.grabacion.detener();
+    // Rust lee el archivo por partes; el contenido no pasa por Dart.
+    final registro = await registrarEvidenciaArchivo(
       tipo: TipoEvidencia.audio,
-      contenido: datos,
+      ruta: ruta,
       creadoMs: DateTime.now().millisecondsSinceEpoch,
     );
     setState(() {

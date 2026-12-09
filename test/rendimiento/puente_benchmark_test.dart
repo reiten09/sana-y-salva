@@ -80,10 +80,12 @@ void main() {
             marcaTiempoMs: 0,
           ),
       ];
-      final clave = await generarClave();
+      final clave = generarClave();
       final datos1k = Uint8List(1024);
-      final cifrado1k = await cifrar(clave: clave, datos: datos1k);
+      final cifrado1k = cifrar(clave: clave, datos: datos1k);
       final archivo1mb = Uint8List(1024 * 1024);
+      final ruta1mb = '${Directory.systemTemp.path}/puente_bench_1mb.bin';
+      File(ruta1mb).writeAsBytesSync(archivo1mb);
 
       await _medir(
         'sync  versionNucleo (llamada vacía)',
@@ -109,20 +111,29 @@ void main() {
         'sync  fueraDeRuta (1000 puntos)',
         () async => fueraDeRuta(actual: punto, ruta: ruta, toleranciaM: 50),
       );
-      await _medir('async generarClave', generarClave);
+      await _medir('sync  generarClave', () async => generarClave());
       await _medir(
-        'async cifrar 1 KB',
-        () => cifrar(clave: clave, datos: datos1k),
+        'sync  cifrar 1 KB',
+        () async => cifrar(clave: clave, datos: datos1k),
       );
       await _medir(
-        'async descifrar 1 KB',
-        () => descifrar(clave: clave, mensaje: cifrado1k),
+        'sync  descifrar 1 KB',
+        () async => descifrar(clave: clave, mensaje: cifrado1k),
       );
       await _medir(
-        'async registrarEvidencia 1 MB',
+        'async registrarEvidencia 1 MB (bytes)',
         () => registrarEvidencia(
           tipo: TipoEvidencia.audio,
           contenido: archivo1mb,
+          creadoMs: 0,
+        ),
+        repeticiones: 200,
+      );
+      await _medir(
+        'async registrarEvidenciaArchivo 1 MB (ruta)',
+        () => registrarEvidenciaArchivo(
+          tipo: TipoEvidencia.audio,
+          ruta: ruta1mb,
           creadoMs: 0,
         ),
         repeticiones: 200,

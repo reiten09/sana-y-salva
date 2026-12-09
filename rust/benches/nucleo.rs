@@ -6,7 +6,7 @@ use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criteri
 use nucleo_seguro::api::{
     cifrado::{cifrar, descifrar, generar_clave},
     contactos::{normalizar_telefono, validar_contacto, ContactoConfianza},
-    evidencia::{registrar_evidencia, TipoEvidencia},
+    evidencia::{registrar_evidencia, registrar_evidencia_archivo, TipoEvidencia},
     sos::crear_alerta_sos,
     ubicacion::{distancia_metros, fuera_de_ruta, PuntoGeo},
 };
@@ -79,6 +79,7 @@ fn bench_cifrado(c: &mut Criterion) {
     g.finish();
 }
 
+
 fn bench_evidencia(c: &mut Criterion) {
     let mut g = c.benchmark_group("registrar_evidencia");
     g.sample_size(20);
@@ -87,6 +88,12 @@ fn bench_evidencia(c: &mut Criterion) {
         g.throughput(Throughput::Bytes(datos.len() as u64));
         g.bench_with_input(BenchmarkId::from_parameter(format!("{mb}MB")), &datos, |b, d| {
             b.iter(|| registrar_evidencia(TipoEvidencia::Audio, d.clone(), 0))
+        });
+        let ruta = std::env::temp_dir().join(format!("bench_evidencia_{mb}.bin"));
+        std::fs::write(&ruta, &datos).unwrap();
+        let ruta = ruta.to_string_lossy().into_owned();
+        g.bench_with_input(BenchmarkId::new("archivo", format!("{mb}MB")), &ruta, |b, r| {
+            b.iter(|| registrar_evidencia_archivo(TipoEvidencia::Audio, r.clone(), 0).unwrap())
         });
     }
     g.finish();

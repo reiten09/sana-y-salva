@@ -10,20 +10,15 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These functions are ignored because they are not marked as `pub`: `bytes_aleatorios`, `crear_cifrador`
 
 /// Genera una clave nueva de 32 bytes.
-Future<Uint8List> generarClave() =>
-    RustLib.instance.api.crateApiCifradoGenerarClave();
+Uint8List generarClave() => RustLib.instance.api.crateApiCifradoGenerarClave();
 
 /// Cifra `datos` con la `clave`. Devuelve `nonce || texto_cifrado`.
-Future<Uint8List> cifrar({
-  required List<int> clave,
-  required List<int> datos,
-}) => RustLib.instance.api.crateApiCifradoCifrar(clave: clave, datos: datos);
+Uint8List cifrar({required List<int> clave, required List<int> datos}) =>
+    RustLib.instance.api.crateApiCifradoCifrar(clave: clave, datos: datos);
 
 /// Descifra un mensaje producido por [`cifrar`].
-Future<Uint8List> descifrar({
-  required List<int> clave,
-  required List<int> mensaje,
-}) => RustLib.instance.api.crateApiCifradoDescifrar(
-  clave: clave,
-  mensaje: mensaje,
-);
+Uint8List descifrar({required List<int> clave, required List<int> mensaje}) =>
+    RustLib.instance.api.crateApiCifradoDescifrar(
+      clave: clave,
+      mensaje: mensaje,
+    );

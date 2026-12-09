@@ -75,7 +75,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 974936608;
+  int get rustContentHash => -925853723;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -87,7 +87,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
-  Future<Uint8List> crateApiCifradoCifrar({
+  Uint8List crateApiCifradoCifrar({
     required List<int> clave,
     required List<int> datos,
   });
@@ -104,7 +104,7 @@ abstract class RustLibApi extends BaseApi {
     required ReglasActualizacion reglas,
   });
 
-  Future<Uint8List> crateApiCifradoDescifrar({
+  Uint8List crateApiCifradoDescifrar({
     required List<int> clave,
     required List<int> mensaje,
   });
@@ -124,7 +124,7 @@ abstract class RustLibApi extends BaseApi {
     required double toleranciaM,
   });
 
-  Future<Uint8List> crateApiCifradoGenerarClave();
+  Uint8List crateApiCifradoGenerarClave();
 
   Future<void> crateApiInicioInitApp();
 
@@ -148,6 +148,12 @@ abstract class RustLibApi extends BaseApi {
     required PlatformInt64 creadoMs,
   });
 
+  Future<RegistroEvidencia> crateApiEvidenciaRegistrarEvidenciaArchivo({
+    required TipoEvidencia tipo,
+    required String ruta,
+    required PlatformInt64 creadoMs,
+  });
+
   ReglasActualizacion crateApiRutaReglasPorDefecto();
 
   ContactoConfianza crateApiContactosValidarContacto({
@@ -156,6 +162,11 @@ abstract class RustLibApi extends BaseApi {
 
   Future<bool> crateApiEvidenciaVerificarEvidencia({
     required List<int> contenido,
+    required String huellaSha256,
+  });
+
+  Future<bool> crateApiEvidenciaVerificarEvidenciaArchivo({
+    required String ruta,
     required String huellaSha256,
   });
 
@@ -171,22 +182,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
-  Future<Uint8List> crateApiCifradoCifrar({
+  Uint8List crateApiCifradoCifrar({
     required List<int> clave,
     required List<int> datos,
   }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_list_prim_u_8_loose(clave, serializer);
           sse_encode_list_prim_u_8_loose(datos, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 1,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 1)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
@@ -266,22 +272,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<Uint8List> crateApiCifradoDescifrar({
+  Uint8List crateApiCifradoDescifrar({
     required List<int> clave,
     required List<int> mensaje,
   }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_list_prim_u_8_loose(clave, serializer);
           sse_encode_list_prim_u_8_loose(mensaje, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 4,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
@@ -408,17 +409,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<Uint8List> crateApiCifradoGenerarClave() {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  Uint8List crateApiCifradoGenerarClave() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 9,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
@@ -611,12 +607,49 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<RegistroEvidencia> crateApiEvidenciaRegistrarEvidenciaArchivo({
+    required TipoEvidencia tipo,
+    required String ruta,
+    required PlatformInt64 creadoMs,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_tipo_evidencia(tipo, serializer);
+          sse_encode_String(ruta, serializer);
+          sse_encode_i_64(creadoMs, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 16,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_registro_evidencia,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEvidenciaRegistrarEvidenciaArchivoConstMeta,
+        argValues: [tipo, ruta, creadoMs],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEvidenciaRegistrarEvidenciaArchivoConstMeta =>
+      const TaskConstMeta(
+        debugName: "registrar_evidencia_archivo",
+        argNames: ["tipo", "ruta", "creadoMs"],
+      );
+
+  @override
   ReglasActualizacion crateApiRutaReglasPorDefecto() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_reglas_actualizacion,
@@ -641,7 +674,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_contacto_confianza(contacto, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_contacto_confianza,
@@ -674,7 +707,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 19,
             port: port_,
           );
         },
@@ -696,12 +729,47 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<bool> crateApiEvidenciaVerificarEvidenciaArchivo({
+    required String ruta,
+    required String huellaSha256,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(ruta, serializer);
+          sse_encode_String(huellaSha256, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 20,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEvidenciaVerificarEvidenciaArchivoConstMeta,
+        argValues: [ruta, huellaSha256],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEvidenciaVerificarEvidenciaArchivoConstMeta =>
+      const TaskConstMeta(
+        debugName: "verificar_evidencia_archivo",
+        argNames: ["ruta", "huellaSha256"],
+      );
+
+  @override
   String crateApiInicioVersionNucleo() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,

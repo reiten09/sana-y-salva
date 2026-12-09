@@ -32,10 +32,8 @@ class _PantallaPanicoState extends State<PantallaPanico> {
     final perfil = RepositorioPerfil.instancia;
     final (ubicacion, _) = await (
       Servicios.ubicacion.ubicacionParaSos(),
-      Future.wait([
-        RepositorioContactos.instancia.listo,
-        perfil.listo,
-      ]).catchError((_) => const <void>[]),
+      Future.wait([RepositorioContactos.instancia.listo, perfil.listo])
+          .catchError((_) => const <void>[]),
     ).wait;
     final alerta = crearAlertaSos(
       nombreUsuaria: perfil.nombre.isEmpty ? 'Tu contacto' : perfil.nombre,
